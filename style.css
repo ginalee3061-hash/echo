@@ -1043,22 +1043,22 @@ body {
 }
 .cat-video-frame {
   width: 236px;
-  height: 132px;
-  border-radius: 14px;
+  height: 124px;
+  border-radius: 16px;
   overflow: hidden;
-  background: transparent;
-  border: none;
+  background: var(--bg-paper);
+  border: 1.5px solid #D8D4CC;
 }
 
 .cat-video-frame video {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
-  mix-blend-mode: screen;
+  object-position: left top;
+  transform: scale(1.16);
+  transform-origin: left top;
   display: block;
 }
-
 .celebrate-typewriter {
   margin-top: 18px;
   min-height: 46px;
