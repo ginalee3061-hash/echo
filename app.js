@@ -1,50 +1,63 @@
 const langPresets = {
   en: {
     name: '英语',
-    typing: ["The fabric comes first.", "Let's go somewhere.", "Small steps still count."],
-    boxes: [
-      { no: "BOX #01", en: "The fabric comes first. It decides the shape.", zh: "面料是第一位的，它决定了形状。", tag: "# 常用短句" },
-      { no: "BOX #02", en: "I'd like an iced oat latte, less ice please.", zh: "我想要一杯冰燕麦拿铁，少冰谢谢。", tag: "# 咖啡店" }
-    ],
     vocab: [
-      { id: 1, type: '短句', en: "The fabric comes first. It decides the shape.", zh: "面料是第一位的，它决定了形状。", tag: "# 设计日常", status: "mastered" },
-      { id: 2, type: '短句', en: "Could you warm it up for me?", zh: "能帮我稍微加热一下吗？", tag: "# 便利店", status: "mastered" },
-      { id: 3, type: '单词', en: "serendipity", zh: "不期而遇的美好巧合", tag: "# 词汇本", status: "dormant" },
-      { id: 4, type: '长句', en: "I'm just browsing around for now, thank you.", zh: "我先随便逛逛看看，谢谢你。", tag: "# 逛街", status: "dormant" }
+      { id: 1, type: '短句', en: "The fabric comes first", zh: "面料是第一位的", tag: "# 设计日常", status: "dormant" },
+      { id: 2, type: '短句', en: "warm it up", zh: "稍微加热一下", tag: "# 便利店", status: "dormant" },
+      { id: 3, type: '单词', en: "to go", zh: "打包带走", tag: "# 咖啡店", status: "dormant" },
+      { id: 4, type: '长句', en: "browsing around", zh: "随便逛逛看看", tag: "# 逛街", status: "dormant" }
     ],
     chats: [
-      { partnerEn: "Would you like your coffee for here or to go?", partnerZh: "请问您的咖啡是在这里喝还是带走？", savedReply: "To go, please. Thanks!" },
-      { partnerEn: "How has your week been going so far?", partnerZh: "你这周到目前为止过得怎么样？", savedReply: "Pretty chill, just taking things one day at a time." }
+      {
+        partnerEn: "Would you like your coffee for here or to go?",
+        partnerZh: "请问您的咖啡是在这里喝还是带走？",
+        savedReply: "To go, please. Thanks!（解读：to go 表示打包带走，礼貌加 please）"
+      },
+      {
+        partnerEn: "How has your week been going so far?",
+        partnerZh: "你这周到目前为止过得怎么样？",
+        savedReply: "Pretty chill, just taking things one day at a time."
+      },
+      {
+        partnerEn: "Can I help you find anything today?",
+        partnerZh: "今天需要我帮您找点什么吗？",
+        savedReply: "No thanks, I'm just browsing around for now."
+      }
     ]
   },
   ja: {
     name: '日语',
-    typing: ["ここで食べていきます。", "また今度ゆっくり話そう。", "少しだけで大丈夫です。"],
-    boxes: [
-      { no: "BOX #01", en: "テイクアウトでお願いします。", zh: "请帮我打包带走。", tag: "# 咖啡店" },
-      { no: "BOX #02", en: "無理しないで、自分のペースでいこう。", zh: "别太勉强，按自己的节奏来吧。", tag: "# 鼓励短句" }
-    ],
     vocab: [
-      { id: 11, type: '短句', en: "テイクアウトでお願いします。", zh: "请帮我打包带走。", tag: "# 咖啡店", status: "mastered" },
-      { id: 12, type: '长句', en: "今日はちょっと疲れたので、早めに帰ります。", zh: "今天有点累了，所以早点回去。", tag: "# 日常", status: "dormant" }
+      { id: 11, type: '短句', en: "テイクアウトでお願いします", zh: "请帮我打包带走", tag: "# 咖啡店", status: "dormant" },
+      { id: 12, type: '短句', en: "温めてもらえますか", zh: "能帮我加热一下吗", tag: "# 便利店", status: "dormant" },
+      { id: 13, type: '长句', en: "自分のペースでいこう", zh: "按自己的节奏来吧", tag: "# 日常", status: "dormant" }
     ],
     chats: [
-      { partnerEn: "店内でお召し上がりですか？", partnerZh: "请问是在店内用餐吗？", savedReply: "いいえ、持ち帰りでお願いします。" }
+      {
+        partnerEn: "店内でお召し上がりですか？",
+        partnerZh: "请问是在店内用餐吗？",
+        savedReply: "いいえ、テイクアウトでお願いします。（解读：テイクアウト＝外带）"
+      },
+      {
+        partnerEn: "お弁当は温めますか？",
+        partnerZh: "便当需要加热吗？",
+        savedReply: "はい、温めてもらえますか？"
+      }
     ]
   },
   ko: {
     name: '韩语',
-    typing: ["아이스 아메리카노 한 잔 주세요.", "천천히 해도 괜찮아요.", "오늘 날씨 진짜 좋다."],
-    boxes: [
-      { no: "BOX #01", en: "포장해서 갈게요, 감사합니다.", zh: "我打包带走，谢谢。", tag: "# 咖啡店" },
-      { no: "BOX #02", en: "작은 시작이라도 꾸준히 하는 게 중요해.", zh: "哪怕是很小的开始，坚持下去也很重要。", tag: "# 打卡长句" }
-    ],
     vocab: [
-      { id: 21, type: '短句', en: "포장해서 갈게요.", zh: "我打包带走。", tag: "# 咖啡店", status: "mastered" },
-      { id: 22, type: '长句', en: "생각보다 훨씬 재미있어서 시간 가는 줄 몰랐어요.", zh: "比想象中有趣得多，都不知道时间过去了。", tag: "# 聊天长句", status: "dormant" }
+      { id: 21, type: '短句', en: "포장해서 갈게요", zh: "我打包带走", tag: "# 咖啡店", status: "dormant" },
+      { id: 22, type: '短句', en: "천천히 해도 괜찮아요", zh: "慢慢来也没关系", tag: "# 鼓励短句", status: "dormant" },
+      { id: 23, type: '单词', en: "따뜻하게", zh: "热一点地", tag: "# 点单", status: "dormant" }
     ],
     chats: [
-      { partnerEn: "드시고 가세요, 아니면 포장해 드릴까요?", partnerZh: "请问在这里喝还是帮您打包？", savedReply: "포장해 주세요!" }
+      {
+        partnerEn: "드시고 가세요, 아니면 포장해 드릴까요?",
+        partnerZh: "请问在这里喝还是帮您打包？",
+        savedReply: "포장해서 갈게요, 감사합니다!（解读：포장하다 意为打包）"
+      }
     ]
   }
 };
@@ -54,18 +67,18 @@ const state = {
   onboardStep: 0,
   hasSigned: false,
   tasksDone: { typing: false, unbox: false, swipe: false },
-  typingSentences: [...langPresets.en.typing],
+  typingSource: 'vocab', // 'vocab' 或 'drama'
   typingIdx: 0,
-  unboxBoxes: [...langPresets.en.boxes],
   boxIdx: 0,
+  sealTapCount: 0,
   portraitReadMode: false,
   swipeIdx: 0,
   archiveTab: null,
   archiveFilter: 'all',
   vocabItems: [...langPresets.en.vocab],
   dramaItems: [
-    { id: 101, scene: "在街角咖啡店点单", partner: "For here or to go?", mine: "To go, please. And could I get a sleeve?", status: "mastered" },
-    { id: 102, scene: "和朋友约周末见面时间", partner: "Does Saturday afternoon work for you?", mine: "Saturday works great! Let's meet around 3.", status: "dormant" }
+    { id: 101, scene: "在街角咖啡店点单", partner: "For here or to go?", mine: "To go, please.", status: "dormant" },
+    { id: 102, scene: "逛店时婉拒店员推销", partner: "Looking for anything special?", mine: "I'm just browsing around.", status: "dormant" }
   ],
   chatScenarios: [...langPresets.en.chats],
   chatIdx: 0
@@ -95,14 +108,12 @@ function switchLangInSettings(lang) {
 
 function applyLanguageData(lang) {
   const p = langPresets[lang];
-  state.typingSentences = [...p.typing];
+  state.vocabItems = p.vocab.map(item => ({ ...item }));
+  state.chatScenarios = p.chats.map(item => ({ ...item }));
   state.typingIdx = 0;
-  state.unboxBoxes = [...p.boxes];
   state.boxIdx = 0;
-  state.vocabItems = [...p.vocab];
-  state.chatScenarios = [...p.chats];
   state.chatIdx = 0;
-  document.getElementById('desk-lang-badge').textContent = `${p.name} · Active Recall 规则`;
+  document.getElementById('desk-lang-badge').textContent = `${p.name} · 规则与设置`;
   renderChatScenario();
 }
 
@@ -117,10 +128,10 @@ function showToast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(t._timer);
-  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-// 1. 引导气泡（缓慢溶解）
+// 1. 引导气泡
 function advanceOnboardingBubble() {
   SoundFX.paperFlip();
   const box = document.getElementById('onboard-bubble-box');
@@ -241,6 +252,7 @@ function initSignaturePad() {
 
 // 4. 点亮橘色开关返回
 function finishAndReturn(taskKey) {
+  blurTypingInput();
   document.getElementById('typing-done-overlay').classList.remove('open');
   document.getElementById('unbox-done-overlay').classList.remove('open');
   state.tasksDone[taskKey] = true;
@@ -257,7 +269,28 @@ function finishAndReturn(taskKey) {
   }, 350);
 }
 
-// 5. 绿屏掌机打字
+// 5. 绿屏掌机打字（支持切换短语库/情景对话库 + 手机键盘自适应可视区 + 严格逐字校验）
+function getActiveTypingPool() {
+  if (state.typingSource === 'drama') {
+    const list = state.dramaItems.map(d => d.mine).filter(Boolean);
+    return list.length ? list : ["To go, please."];
+  }
+  const list = state.vocabItems.map(v => v.en).filter(Boolean);
+  return list.length ? list : ["The fabric comes first."];
+}
+
+function toggleTypingSource() {
+  state.typingSource = state.typingSource === 'vocab' ? 'drama' : 'vocab';
+  state.typingIdx = 0;
+  document.getElementById('typing-source-label').textContent =
+    state.typingSource === 'vocab' ? '词库：短语单词' : '词库：情景对话';
+  const input = document.getElementById('hidden-typing-input');
+  input.value = '';
+  renderLcdText('');
+  input.focus();
+  showToast(state.typingSource === 'vocab' ? '📚 已切换为练习「短语单词库」' : '🎭 已切换为练习「情景对话库」');
+}
+
 function startTypingGame() {
   goToScreen('screen-typing');
   const rig = document.getElementById('pager-camera-rig');
@@ -274,7 +307,6 @@ function startTypingGame() {
     SoundFX.paperFlip();
     rig.classList.add('zoomed');
     slip.classList.add('slid-in');
-    input.focus();
   }, 260);
 }
 
@@ -287,17 +319,46 @@ function stayForMoreTyping() {
 }
 
 function focusTypingInput() {
-  document.getElementById('hidden-typing-input').focus();
+  const input = document.getElementById('hidden-typing-input');
+  input.focus();
+}
+
+function blurTypingInput() {
+  document.getElementById('hidden-typing-input').blur();
+  const stage = document.getElementById('typing-viewport-stage');
+  if (stage) stage.style.transform = 'scale(1)';
+}
+
+// 监听手机虚拟键盘弹起，自动压缩调整打字舞台，保证绿屏完整露出在键盘上方
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => {
+    const typingScreen = document.getElementById('screen-typing');
+    const stage = document.getElementById('typing-viewport-stage');
+    if (!typingScreen || !typingScreen.classList.contains('active')) return;
+
+    const fullH = window.innerHeight;
+    const visH = window.visualViewport.height;
+    if (visH < fullH * 0.78) {
+      const ratio = Math.max(0.56, (visH / fullH) * 0.94);
+      stage.style.transform = `scale(${ratio})`;
+    } else {
+      stage.style.transform = 'scale(1)';
+    }
+  });
 }
 
 function renderLcdText(typed) {
-  const target = state.typingSentences[state.typingIdx];
+  const pool = getActiveTypingPool();
+  const target = pool[state.typingIdx % pool.length];
   document.getElementById('typing-target-ref').textContent = target;
   const area = document.getElementById('lcd-render-area');
   let html = '';
+  let allCorrect = typed.length === target.length;
+
   for (let i = 0; i < target.length; i++) {
     if (i < typed.length) {
       const ok = typed[i].toLowerCase() === target[i].toLowerCase();
+      if (!ok) allCorrect = false;
       html += `<span class="${ok ? 'char-typed' : 'char-wrong'}">${target[i]}</span>`;
     } else {
       html += `<span class="char-pending">${target[i]}</span>`;
@@ -305,27 +366,38 @@ function renderLcdText(typed) {
   }
   area.innerHTML = html;
   document.getElementById('typing-progress-num').textContent = `${Math.min(typed.length, target.length)}/${target.length}`;
+  return { target, allCorrect };
 }
 
 document.getElementById('hidden-typing-input').addEventListener('input', (e) => {
   const val = e.target.value;
-  const target = state.typingSentences[state.typingIdx];
+  const pool = getActiveTypingPool();
+  const target = pool[state.typingIdx % pool.length];
+
   if (val.length > 0) {
     const idx = val.length - 1;
     const isOk = idx < target.length && val[idx].toLowerCase() === target[idx].toLowerCase();
     SoundFX.keyClick(isOk);
   }
-  renderLcdText(val);
+
+  const { allCorrect } = renderLcdText(val);
+
+  // 严格校验：只有长度一致且每一个字符都打对，才算通关！乱打不给过
   if (val.length >= target.length) {
-    state.typingIdx = (state.typingIdx + 1) % state.typingSentences.length;
-    setTimeout(() => {
-      SoundFX.taskSuccess();
-      document.getElementById('typing-done-overlay').classList.add('open');
-    }, 450);
+    if (allCorrect) {
+      blurTypingInput();
+      state.typingIdx = (state.typingIdx + 1) % pool.length;
+      setTimeout(() => {
+        SoundFX.taskSuccess();
+        document.getElementById('typing-done-overlay').classList.add('open');
+      }, 360);
+    } else {
+      showToast('❌ 有字母打错啦，按退格键修改正确才算通过哦');
+    }
   }
 });
 
-// 6. 横屏流水线拆箱
+// 6. 整理箱子（先点纸箱才进流水线 + 连点 3 下拆封扣，防误触浏览器返回）
 function startUnboxGame() {
   goToScreen('screen-unbox');
   const intro = document.getElementById('unbox-intro');
@@ -334,71 +406,54 @@ function startUnboxGame() {
   intro.classList.remove('transitioning');
   mat.classList.remove('active');
   resetCurrentBox();
+}
 
-  setTimeout(() => {
-    SoundFX.paperFlip();
-    intro.classList.add('transitioning');
-    mat.classList.add('active');
-  }, 650);
+function enterConveyorLine() {
+  SoundFX.paperFlip();
+  const intro = document.getElementById('unbox-intro');
+  const mat = document.getElementById('cutting-mat-stage');
+  intro.classList.add('transitioning');
+  mat.classList.add('active');
 }
 
 function resetCurrentBox() {
-  const item = state.unboxBoxes[state.boxIdx];
-  document.getElementById('box-card-no').textContent = item.no;
+  const pool = state.vocabItems.length ? state.vocabItems : langPresets.en.vocab;
+  const item = pool[state.boxIdx % pool.length];
+  document.getElementById('box-card-no').textContent = `BOX #0${(state.boxIdx % pool.length) + 1}`;
   document.getElementById('box-card-en').textContent = item.en;
   document.getElementById('box-card-zh').textContent = item.zh;
   document.getElementById('box-card-tag').textContent = item.tag;
 
-  document.getElementById('tape-peeled-progress').style.height = '0%';
-  document.getElementById('tape-strip-zone').style.display = 'flex';
+  state.sealTapCount = 0;
+  document.getElementById('seal-tap-zone').style.display = 'flex';
+  document.getElementById('seal-tap-count').textContent = '封';
+  document.getElementById('seal-tap-sub').textContent = '连点 3 下拆封';
+  [1, 2, 3].forEach(n => document.getElementById('seal-dot-' + n).classList.remove('lit'));
+
   document.getElementById('box-top-img').style.opacity = '1';
   document.getElementById('box-top-img').style.transform = 'scale(1)';
   document.getElementById('unboxed-card-sheet').classList.remove('revealed');
 }
 
-(function setupTapePeel() {
-  const zone = document.getElementById('tape-strip-zone');
-  const fill = document.getElementById('tape-peeled-progress');
-  let startY = null;
-  let lastTick = 0;
-
-  function onStart(e) {
-    const t = e.touches ? e.touches[0] : e;
-    startY = t.clientY;
+function tapToUnsealBox() {
+  state.sealTapCount++;
+  SoundFX.keyClick(true);
+  if (state.sealTapCount <= 3) {
+    document.getElementById('seal-dot-' + state.sealTapCount).classList.add('lit');
+    document.getElementById('seal-tap-count').textContent = `${state.sealTapCount}/3`;
   }
-  function onMove(e) {
-    if (startY === null) return;
-    const t = e.touches ? e.touches[0] : e;
-    const delta = Math.max(0, t.clientY - startY);
-    const pct = Math.min(100, (delta / 210) * 100);
-    fill.style.height = pct + '%';
-
-    if (pct - lastTick >= 12) {
-      lastTick = pct;
-      SoundFX.tapeTearStep();
-    }
-
-    if (pct >= 88) {
-      startY = null;
-      lastTick = 0;
-      SoundFX.paperFlip();
-      zone.style.display = 'none';
-      document.getElementById('box-top-img').style.opacity = '0.28';
+  if (state.sealTapCount >= 3) {
+    SoundFX.paperFlip();
+    setTimeout(() => {
+      document.getElementById('seal-tap-zone').style.display = 'none';
+      document.getElementById('box-top-img').style.opacity = '0.26';
       document.getElementById('box-top-img').style.transform = 'scale(1.06)';
       const card = document.getElementById('unboxed-card-sheet');
       card.classList.add('revealed');
       if (state.portraitReadMode) card.classList.add('portrait-read');
-    }
+    }, 180);
   }
-  function onEnd() { startY = null; lastTick = 0; }
-
-  zone.addEventListener('mousedown', onStart);
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onEnd);
-  zone.addEventListener('touchstart', onStart, { passive: true });
-  zone.addEventListener('touchmove', onMove, { passive: true });
-  zone.addEventListener('touchend', onEnd);
-})();
+}
 
 function toggleUnboxOrientation() {
   state.portraitReadMode = !state.portraitReadMode;
@@ -419,7 +474,7 @@ function stayForMoreBoxes() {
   const box = document.getElementById('conveyor-box');
   box.classList.add('slide-out');
   setTimeout(() => {
-    state.boxIdx = (state.boxIdx + 1) % state.unboxBoxes.length;
+    state.boxIdx++;
     resetCurrentBox();
     box.classList.remove('slide-out');
   }, 520);
@@ -441,14 +496,14 @@ function renderSwipeCard() {
   document.getElementById('swipe-stars').textContent = item.status === 'mastered' ? '★★★' : '★☆☆';
 }
 
-function handleSwipeChoice(remembered) {
+function handleSwipeChoice() {
   SoundFX.paperFlip();
   state.swipeIdx++;
   renderSwipeCard();
   finishAndReturn('swipe');
 }
 
-// 8. 双档案库
+// 8. 双档案库（只展示状态，需在「聊看看」实战匹配才加分）
 function openArchiveHub() {
   goToScreen('screen-archive');
   state.archiveTab = null;
@@ -489,20 +544,20 @@ function renderArchiveList() {
     const masteredCnt = state.vocabItems.filter(i => i.status === 'mastered').length;
     const dormantCnt = state.vocabItems.filter(i => i.status === 'dormant').length;
     document.getElementById('archive-summary-line').textContent =
-      `共 ${state.vocabItems.length} 条 · 能说 ${masteredCnt} · 沉睡 ${dormantCnt}`;
+      `共 ${state.vocabItems.length} 条 · 能说 ${masteredCnt} · 待实战 ${dormantCnt}`;
 
     container.innerHTML = list.map((item, idx) => `
-      <div class="index-card-item ${item.status === 'dormant' ? 'dormant' : ''}" onclick="wakeUpCard(${item.id})">
+      <div class="index-card-item ${item.status === 'dormant' ? 'dormant' : ''}">
         <div class="card-top-row">
           <span>0${idx + 1}. ${item.type}</span>
-          <button class="delete-card-btn" onclick="event.stopPropagation(); deleteArchiveItem('vocab', ${item.id})">删除 ×</button>
+          <button class="delete-card-btn" onclick="deleteArchiveItem('vocab', ${item.id})">删除 ×</button>
         </div>
         <div class="card-en">${item.en}</div>
         <div class="card-zh">${item.zh}</div>
         <div class="hang-tag-row">
           <span class="hang-tag">${item.tag}</span>
           <span class="status-seal ${item.status === 'mastered' ? 'seal-mastered' : 'seal-dormant'}">
-            ${item.status === 'mastered' ? '● 随口能说' : 'Zz 几乎没唤醒'}
+            ${item.status === 'mastered' ? '● 随口能说' : 'Zz 待对话实战'}
           </span>
         </div>
       </div>
@@ -513,10 +568,10 @@ function renderArchiveList() {
       `共 ${state.dramaItems.length} 段情景对话 · 黄色为你的专属台词`;
 
     container.innerHTML = list.map((item, idx) => `
-      <div class="index-card-item ${item.status === 'dormant' ? 'dormant' : ''}" onclick="wakeUpDrama(${item.id})">
+      <div class="index-card-item ${item.status === 'dormant' ? 'dormant' : ''}">
         <div class="card-top-row">
           <span>SCENE 0${idx + 1} · ${item.scene}</span>
-          <button class="delete-card-btn" onclick="event.stopPropagation(); deleteArchiveItem('drama', ${item.id})">删除 ×</button>
+          <button class="delete-card-btn" onclick="deleteArchiveItem('drama', ${item.id})">删除 ×</button>
         </div>
         <div style="font-size:12.5px; color:#77746F; margin-bottom:6px;">对方：${item.partner}</div>
         <div class="card-en" style="font-size:13px;">
@@ -525,7 +580,7 @@ function renderArchiveList() {
         <div class="hang-tag-row">
           <span class="hang-tag" style="background:#EAE8C9; color:#696A49;"># 情景剧本</span>
           <span class="status-seal ${item.status === 'mastered' ? 'seal-mastered' : 'seal-dormant'}">
-            ${item.status === 'mastered' ? '● 演练熟练' : 'Zz 待唤醒演练'}
+            ${item.status === 'mastered' ? '● 实战已用过' : 'Zz 待对话实战'}
           </span>
         </div>
       </div>
@@ -589,43 +644,92 @@ function confirmAddArchiveItem() {
   }
   closeAddArchiveModal();
   renderArchiveList();
-  showToast('✅ 已加入档案库（初始为待唤醒状态）');
+  showToast('✅ 已添加！去「聊看看」里用出来即可点亮熟练度');
 }
 
-function wakeUpCard(id) {
-  const target = state.vocabItems.find(i => i.id === id);
-  if (target && target.status === 'dormant') {
-    SoundFX.taskSuccess();
-    target.status = 'mastered';
-    showToast('🖋️ Active Recall 唤醒成功！墨迹已加深');
-    renderArchiveList();
-  }
+// 9. 「查看聊天」多卡片滑动总览界面
+function openChatCardsWall() {
+  goToScreen('screen-chat-wall');
+  const carousel = document.getElementById('chat-cards-carousel');
+  const stack = document.getElementById('chat-cards-stack');
+  document.getElementById('chat-wall-count').textContent = `${state.chatScenarios.length} 组对话`;
+
+  carousel.innerHTML = state.chatScenarios.map((c, idx) => `
+    <div class="wall-chat-card" onclick="jumpToChatScenario(${idx})">
+      <div style="font-family:'Courier Prime',monospace; font-size:11px; color:var(--accent-blue); margin-bottom:10px;">
+        CHAT #0${idx + 1} · 点击进入红椅子演练
+      </div>
+      <div class="wall-pink-tag">${c.partnerEn}</div>
+      <div style="font-size:12px; color:#8A8782; margin-top:6px;">${c.partnerZh}</div>
+      <div class="wall-yellow-tag">${c.savedReply}</div>
+    </div>
+  `).join('');
+
+  stack.innerHTML = state.chatScenarios.map((c, idx) => `
+    <div class="index-card-item" onclick="jumpToChatScenario(${idx})">
+      <div class="card-top-row">
+        <span>0${idx + 1}. 情景记录</span>
+        <span>点击演练 →</span>
+      </div>
+      <div style="font-size:13px; color:#5A4B4B; font-weight:600;">问：${c.partnerEn}</div>
+      <div style="font-size:12.5px; color:#6E5D38; margin-top:6px;">答：${c.savedReply}</div>
+    </div>
+  `).join('');
 }
 
-function wakeUpDrama(id) {
-  const target = state.dramaItems.find(i => i.id === id);
-  if (target && target.status === 'dormant') {
-    SoundFX.taskSuccess();
-    target.status = 'mastered';
-    showToast('🖋️ 情景剧本已唤醒！');
-    renderArchiveList();
-  }
+function jumpToChatScenario(idx) {
+  SoundFX.paperFlip();
+  state.chatIdx = idx;
+  openChatPractice();
 }
 
-// 9. 咖啡角与情景对聊
+// 10. 「聊看看」红椅子对聊（黄色气泡保持空白 + 滑动切换 + 实战匹配加分）
+function openChatPractice() {
+  goToScreen('screen-chat-practice');
+  renderChatScenario();
+}
+
 function renderChatScenario() {
   const cur = state.chatScenarios[state.chatIdx];
   document.getElementById('pink-prompt-bubble').textContent = cur.partnerEn;
   document.getElementById('sheet-partner-en').textContent = cur.partnerEn;
   document.getElementById('sheet-partner-zh').textContent = cur.partnerZh;
   document.getElementById('spoiler-saved-reply').textContent = cur.savedReply;
-  document.getElementById('yellow-btn-preview').textContent = '点击组织你的回复…';
+
+  // 渲染顶部圆点指示器
+  const dotsBar = document.getElementById('chat-dots-bar');
+  if (dotsBar) {
+    dotsBar.innerHTML = state.chatScenarios.map((_, i) =>
+      `<span class="c-dot ${i === state.chatIdx ? 'active' : ''}"></span>`
+    ).join('');
+  }
 }
 
 function switchChatScenario(dir) {
   state.chatIdx = (state.chatIdx + dir + state.chatScenarios.length) % state.chatScenarios.length;
   renderChatScenario();
 }
+
+// 手机端左右滑动切换「聊看看」场景
+(function setupChatStageSwipe() {
+  const stage = document.getElementById('chat-swipe-stage');
+  if (!stage) return;
+  let startX = null;
+
+  stage.addEventListener('touchstart', (e) => {
+    startX = e.touches[0].clientX;
+  }, { passive: true });
+
+  stage.addEventListener('touchend', (e) => {
+    if (startX === null) return;
+    const diff = e.changedTouches[0].clientX - startX;
+    startX = null;
+    if (Math.abs(diff) > 42) {
+      SoundFX.paperFlip();
+      switchChatScenario(diff < 0 ? 1 : -1);
+    }
+  });
+})();
 
 function openReplyDrawer() {
   renderChatScenario();
@@ -641,10 +745,46 @@ function closeReplyDrawer() {
   document.getElementById('reply-sheet').classList.remove('open');
 }
 
+// 核心实战计分：检测用户在对话回复中是否主动使用到了档案库里收藏的词句
+function submitPracticeReply() {
+  const reply = document.getElementById('user-draft-input').value.trim();
+  if (!reply) {
+    showToast('先写下你的回复再检测哦');
+    return;
+  }
+
+  const lowerReply = reply.toLowerCase();
+  const matchedWords = [];
+
+  state.vocabItems.forEach(item => {
+    const targetPhrase = item.en.toLowerCase().replace(/[.,!?。！？]/g, '').trim();
+    if (targetPhrase && lowerReply.includes(targetPhrase)) {
+      item.status = 'mastered';
+      matchedWords.push(item.en);
+    }
+  });
+
+  state.dramaItems.forEach(item => {
+    const targetLine = item.mine.toLowerCase().replace(/[.,!?。！？]/g, '').trim();
+    if (targetLine && lowerReply.includes(targetLine)) {
+      item.status = 'mastered';
+      matchedWords.push(item.mine);
+    }
+  });
+
+  if (matchedWords.length > 0) {
+    SoundFX.taskSuccess();
+    showToast(`🌟 实战命中收藏词句「${matchedWords[0]}」！熟练度已点亮`);
+  } else {
+    SoundFX.softTap();
+    showToast('💬 已记录本次回复（试着用上收藏库里的词句即可增加熟练度）');
+  }
+}
+
 function copyPromptForPhoneAI() {
   const cur = state.chatScenarios[state.chatIdx];
   const draft = document.getElementById('user-draft-input').value.trim() || '（还没想好怎么表达）';
-  const promptText = `对方说：“${cur.partnerEn}”\n我想回复：“${draft}”\n请帮我润色 1~2 句最自然地道、符合口语习惯的回复。`;
+  const promptText = `对方说：“${cur.partnerEn}”\n我想回复：“${draft}”\n请帮我润色 1~2 句最自然地道、符合口语习惯的回复，并附带简短中文解读。`;
   if (navigator.clipboard) {
     navigator.clipboard.writeText(promptText).catch(() => {});
   }
@@ -652,16 +792,17 @@ function copyPromptForPhoneAI() {
 }
 
 function saveUpdatedReply() {
-  const val = document.getElementById('new-saved-input').value.trim() || document.getElementById('user-draft-input').value.trim();
+  const val = document.getElementById('new-saved-input').value.trim();
   if (!val) {
-    showToast('先输入一句回复再保存哦');
+    showToast('请在下方框里输入润色后的标准回复与解读再保存');
     return;
   }
   SoundFX.taskSuccess();
+  // 只存入防剧透参考卡，绝不填入外面的黄色气泡
   state.chatScenarios[state.chatIdx].savedReply = val;
-  document.getElementById('yellow-btn-preview').textContent = val;
+  document.getElementById('spoiler-saved-reply').textContent = val;
   closeReplyDrawer();
-  showToast('✅ 新回复已存入防剧透参考卡');
+  showToast('✅ 标准回复与解读已存入折叠参考卡（黄色气泡保持空白）');
 }
 
 function openNewDialogueModal() {
@@ -685,7 +826,6 @@ function confirmAddDialogue() {
   document.getElementById('new-partner-zh').value = '';
   document.getElementById('new-saved-reply-init').value = '';
   closeNewDialogueModal();
-  renderChatScenario();
-  goToScreen('screen-chat-practice');
+  openChatPractice();
   showToast('✅ 已添加到情景对聊椅');
 }
