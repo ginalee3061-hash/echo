@@ -326,23 +326,22 @@ function focusTypingInput() {
 function blurTypingInput() {
   document.getElementById('hidden-typing-input').blur();
   const stage = document.getElementById('typing-viewport-stage');
-  if (stage) stage.style.transform = 'scale(1)';
+  if (stage) document.getElementById('screen-typing').classList.remove('keyboard-open');
 }
 
-// 监听手机虚拟键盘弹起，自动压缩调整打字舞台，保证绿屏完整露出在键盘上方
+
+// 监听手机虚拟键盘弹起：保持画面原始比例不缩小，触发纸条与绿屏紧贴放大模式
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', () => {
     const typingScreen = document.getElementById('screen-typing');
-    const stage = document.getElementById('typing-viewport-stage');
     if (!typingScreen || !typingScreen.classList.contains('active')) return;
 
     const fullH = window.innerHeight;
     const visH = window.visualViewport.height;
     if (visH < fullH * 0.78) {
-      const ratio = Math.max(0.56, (visH / fullH) * 0.94);
-      stage.style.transform = `scale(${ratio})`;
+      typingScreen.classList.add('keyboard-open');
     } else {
-      stage.style.transform = 'scale(1)';
+      typingScreen.classList.remove('keyboard-open');
     }
   });
 }
