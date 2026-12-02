@@ -367,15 +367,15 @@ body {
   position: absolute;
   top: 66px;
   left: 50%;
-  width: 94%;
-  max-width: 382px;
-  min-height: 82px;
+  width: 100%;
+  max-width: 400px;
+  min-height: 110px;
   background-image: url('./assets/打字参考.png');
   background-size: 100% 100%;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 16px 52px 16px 56px;
+  padding: 16px 52px 16px 73px;
   font-family: 'Courier Prime', 'Noto Sans SC', monospace;
   font-size: 15px;
   line-height: 1.42;
@@ -988,3 +988,25 @@ body {
   transition: opacity 0.35s var(--ease-smooth); z-index: 100; max-width: 90%; text-align: center;
 }
 #toast.show { opacity: 1; }
+
+/* 手机键盘弹出时：画面保持 100% 原大小，纸条上移，绿屏掌机放大并紧贴在纸条下方 */
+#screen-typing.keyboard-open .typing-tip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#screen-typing.keyboard-open .typing-tag-slip {
+  top: 56px;
+  width: 96%;
+  max-width: 392px;
+  min-height: 86px;
+  font-size: 16px;
+  transform: translate(-50%, 0) scale(1.03);
+}
+
+#screen-typing.keyboard-open .pager-camera-rig.zoomed {
+  top: 138px;
+  bottom: auto;
+  transform: translateX(-50%) scale(1.16);
+  transform-origin: 50% 38%;
+}
