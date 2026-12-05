@@ -304,106 +304,100 @@
   </section>
 
   <!-- ==================== 8. 横持切割垫沉浸式手工寄邮件工作台 ==================== -->
+<!-- ==================== 8. 寄邮件手工桌面（图 1 格局 + 实心投影 + 极简动态提示） ==================== -->
   <section id="screen-unbox" class="screen">
     <div id="landscape-desk-mat" class="landscape-desk-mat">
 
+      <!-- 极简透明顶栏：返回 + 半透明状态微字 + 金币 + 帮助问号按钮 -->
       <div class="mat-top-hud">
-        <button class="mat-back-btn" onclick="SoundFX.softReturnWood(); goToScreen('screen-tasks', 'anim-crt-zoom')">← 返回</button>
-        <div id="mail-step-banner" class="mat-hud-prompt">① 点击右上金色出票机出票</div>
-        <div class="mat-coin-pill">🪙 <b id="mail-coin-count">0</b></div>
+        <button class="mat-glass-btn" onclick="SoundFX.softReturnWood(); goToScreen('screen-tasks', 'anim-crt-zoom')">←</button>
+        <div id="mail-step-banner" class="mat-minimal-hint">轻触出票机</div>
+        <div class="mat-hud-right">
+          <div class="mat-glass-pill">🪙 <b id="mail-coin-count">0</b></div>
+          <button id="mail-help-toggle" class="mat-glass-btn help-btn" onclick="toggleMailHelpGuide()" title="查看操作提示">?</button>
+        </div>
       </div>
 
+      <!-- 图 1 三列木桌面摆放：左（出票机 + 撕下小票） / 中（大号牛皮纸袋） / 右（竖放绿色邮票盒） -->
       <div class="mat-board-grid">
-        <!-- 左上暂存空位 -->
-        <div id="left-tray-slot" class="mat-zone-tray" onclick="handleLeftTrayTap()">
-          <div id="left-tray-placeholder" class="tray-empty-box">
-            <span>暂存空位</span>
-            <small>撕票核对后放此</small>
+
+        <!-- 【左侧】上方出票机 + 下方暂存小票区 -->
+        <div class="mat-col-left">
+          <div id="dispenser-box" class="mat-dispenser-unit">
+            <img id="dispenser-anim-img" class="dispenser-sprite hard-shadow-obj" src="./assets/ticket_01.png" onclick="handleDispenseTicket()" alt="出票机" />
+
+            <!-- 动画拉扯手势引导（替代大段文字） -->
+            <div id="tear-gesture-bar" class="gesture-ghost-cue tear-cue" style="display:none;">
+              <div class="ghost-finger"></div>
+              <div class="ghost-track-line"><div id="tear-gesture-fill"></div></div>
+            </div>
           </div>
 
-          <div id="parked-ticket-mini" class="tray-filled-ticket" style="display:none;">
-            <img src="./assets/ticket_folded.png" alt="已就位小票" />
-            <div class="tray-ticket-info">
-              <div id="parked-word" class="t-word">...</div>
-              <div id="parked-req" class="t-req">指定：山峦</div>
-              <div id="parked-action-hint" class="t-hint">先点中间开袋</div>
+          <!-- 撕断后落在出票机下方的小票（图1左下位置） -->
+          <div id="left-tray-slot" class="mat-ticket-spot" onclick="handleLeftTrayTap()">
+            <div id="desk-folded-ticket" class="desk-torn-ticket" style="display:none;" onclick="event.stopPropagation(); handleOpenTicketModal()">
+              <img class="hard-shadow-paper" src="./assets/ticket_folded.png" alt="小票" />
+              <span class="subtle-tap-dot">查看</span>
+            </div>
+
+            <div id="parked-ticket-mini" class="tray-filled-ticket" style="display:none;">
+              <img class="hard-shadow-paper" src="./assets/ticket_folded.png" alt="已核对小票" />
+              <div id="parked-req" class="t-req-pill">山峦</div>
             </div>
           </div>
         </div>
 
-        <!-- 正中央牛皮纸袋 -->
-        <div id="center-bag-stage" class="mat-zone-bag">
+        <!-- 【中央】大号立体纸袋 + 手势推进（slip_in_01~03） + 邮票 + 胶带（tape01~03） -->
+        <div id="center-bag-stage" class="mat-col-center">
           <div id="paper-bag-body" class="bag-interactive-rig" onclick="handleCenterBagClick()">
-            <img id="paper-bag-img" class="bag-main-sprite" src="./assets/bag_closed.png" alt="牛皮纸袋" />
+            <img id="paper-bag-img" class="bag-main-sprite hard-shadow-bag" src="./assets/bag_closed.png" alt="牛皮纸袋" />
 
             <div id="applied-stamp-on-bag" class="applied-stamp-sticker" style="display:none;">
-              <img id="applied-stamp-img" src="./assets/stamp01.png" alt="已贴邮票" />
+              <img id="applied-stamp-img" class="hard-shadow-paper" src="./assets/stamp01.png" alt="已贴邮票" />
             </div>
 
             <div id="bag-tape-overlay" class="bag-tape-layer" style="display:none;">
-              <img id="bag-tape-img" src="./assets/tape01.png" alt="胶带封口" />
+              <img id="bag-tape-img" class="hard-shadow-paper" src="./assets/tape01.png" alt="胶带封口" />
             </div>
 
-            <div id="bag-gesture-guide" class="bag-gesture-guide" style="display:none;">
-              <span id="bag-gesture-text">↓ 按住向下推进纸袋</span>
-              <div class="gesture-progress-bar"><div id="bag-gesture-fill"></div></div>
+            <!-- 动态手势引导（推入袋口 / 横向抹平胶带） -->
+            <div id="bag-gesture-guide" class="gesture-ghost-cue bag-cue" style="display:none;">
+              <div id="bag-ghost-finger" class="ghost-finger"></div>
+              <div class="ghost-track-line"><div id="bag-gesture-fill"></div></div>
             </div>
           </div>
-          <div id="bag-state-caption" class="bag-caption-tag">闭合纸袋 · 轻触打开</div>
         </div>
 
-        <!-- 右侧上下双区：出票机（含下拉撕票 5,6,7） + 绿色邮票盘 -->
-        <div class="mat-zone-right-col">
-          <div id="dispenser-box" class="mat-dispenser-unit">
-            <img id="dispenser-anim-img" class="dispenser-sprite" src="./assets/ticket_01.png" onclick="handleDispenseTicket()" alt="出票机" />
-
-            <div id="desk-folded-ticket" class="desk-torn-ticket" style="display:none;" onclick="handleOpenTicketModal()">
-              <img src="./assets/ticket_folded.png" alt="撕下的小票" />
-              <span class="ticket-float-tag">点开看要求</span>
-            </div>
-
-            <div id="tear-gesture-bar" class="tear-gesture-bar" style="display:none;">
-              <span>↓ 按住小票往下拉撕断</span>
-              <div class="gesture-progress-bar"><div id="tear-gesture-fill"></div></div>
-            </div>
-          </div>
-
+        <!-- 【右侧】竖放的大号绿色邮票盘（按图1比例摆放，不旋转） -->
+        <div class="mat-col-right">
           <div class="mat-stamps-tray">
-            <img src="./assets/stampbox.png" class="stampbox-art" alt="邮票盒" />
+            <img src="./assets/stampbox.png" class="stampbox-art hard-shadow-tray" alt="邮票盒" />
             <div id="stamps-grid" class="stamps-4-slots"></div>
           </div>
         </div>
+
       </div>
 
-      <!-- 手撕锯齿米黄展开小票弹窗 -->
+      <!-- 全新设计的极简牛皮纸便签票据卡（替代旧版锯齿弹窗） -->
       <div id="ticket-inspect-modal" class="mat-modal-overlay" onclick="if(event.target===this) closeTicketModal()">
-        <div id="torn-ticket-sheet" class="torn-ticket-sheet">
-          <div class="torn-section torn-top">
-            <div class="torn-title">ARCHIVE TICKET</div>
-            <div class="torn-stamp-req-box">
+        <div id="torn-ticket-sheet" class="minimal-slip-card hard-shadow-bag">
+          <div class="slip-header-row">
+            <span class="slip-serial">NO. 042 · MEMO</span>
+            <div class="slip-stamp-badge">
               <img id="inspect-req-stamp-img" src="./assets/stamp01.png" alt="指定邮票" />
-              <div class="torn-req-text">
-                <span>指定：</span>
-                <b id="inspect-req-stamp-name">山峦邮票</b>
-              </div>
+              <span id="inspect-req-stamp-name">山峦邮票</span>
             </div>
           </div>
 
-          <div class="hand-divider-line"></div>
-
-          <div class="torn-section torn-middle">
-            <div id="inspect-word-en" class="torn-word-en">The fabric comes first.</div>
-            <div id="inspect-word-zh" class="torn-word-zh">面料是第一位的</div>
+          <div class="slip-body-content">
+            <div id="inspect-word-en" class="slip-main-phrase">The fabric comes first.</div>
+            <div id="inspect-word-zh" class="slip-sub-meaning">面料是第一位的</div>
           </div>
 
-          <div class="hand-divider-line"></div>
-
-          <div class="torn-section torn-bottom" onclick="moveTicketToLeftTray()">
-            <div class="torn-drag-action">← 放入左边空位准备装袋</div>
-            <div class="torn-perforated-line"></div>
-          </div>
+          <button class="slip-confirm-btn" onclick="moveTicketToLeftTray()">收好小票 · 准备装袋</button>
         </div>
       </div>
+
     </div>
   </section>
 
