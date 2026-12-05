@@ -221,24 +221,21 @@ const SoundFX = (() => {
     }
   }
 
-  // 10. 手势撕纸纤维断裂声（随下拉进度升高张力）
-  function crispPaperTear(step = 0) {
-    vibrate(14);
+ function crispPaperTear(step = 0) {
+    vibrate(10);
     const c = getCtx();
     if (!c) return;
-    const src = c.createBufferSource();
-    src.buffer = createNoiseBuffer(c, 0.09, 'decay');
-    const filter = c.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1850 + step * 480, c.currentTime);
-    filter.Q.value = 2.6;
+    const osc = c.createOscillator();
     const gain = c.createGain();
-    gain.gain.setValueAtTime(0.22, c.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.09);
-    src.connect(filter);
-    filter.connect(gain);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(480 + step * 80, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(720 + step * 80, c.currentTime + 0.05);
+    gain.gain.setValueAtTime(0.07, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.055);
+    osc.connect(gain);
     gain.connect(c.destination);
-    src.start();
+    osc.start();
+    osc.stop(c.currentTime + 0.06);
   }
 
   // 11. 手势抹平胶带粘合声
@@ -383,22 +380,21 @@ const SoundFX = (() => {
   }
 
   function matDropThud() { oakDeskKnock(); }
-  function bistroChairSlide() { folderTabSlide(); }
-  function parchmentRustle() { envelopeCrease(); }
-  function softGearTick() {
-    vibrate(7);
+  function parchmentRustle() {
+    vibrate(8);
     const c = getCtx();
     if (!c) return;
     const osc = c.createOscillator();
     const gain = c.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(640, c.currentTime);
-    gain.gain.setValueAtTime(0.05, c.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.035);
+    osc.frequency.setValueAtTime(420, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(260, c.currentTime + 0.045);
+    gain.gain.setValueAtTime(0.06, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.05);
     osc.connect(gain);
     gain.connect(c.destination);
     osc.start();
-    osc.stop(c.currentTime + 0.04);
+    osc.stop(c.currentTime + 0.055);
   }
   function softReturnWood() {
     vibrate(9);
