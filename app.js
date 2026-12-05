@@ -710,9 +710,7 @@ document.getElementById('hidden-typing-input').addEventListener('input', (e) => 
   }
 });
 
-// ==================== 6. 横持切割垫沉浸式手势寄邮件工作台 ====================
-
-// ==================== 6. 横持切割垫沉浸式手势寄邮件工作台 ====================
+// ==================== 6. 横持手工寄邮件工作台（真实拖拽进袋 + 极简动态光点 + 自动隐退教学） ====================
 const MAIL_TUTORIAL_KEY = 'memory_desk_mail_seen_v1';
 let mailTutorialMode = !localStorage.getItem(MAIL_TUTORIAL_KEY);
 let mailForceHelp = false;
@@ -728,6 +726,7 @@ function setMailHint(shortText, tutorialText) {
     banner.classList.remove('hidden-hint');
   }
 }
+
 function toggleMailHelpGuide() {
   SoundFX.softGearTick();
   mailForceHelp = !mailForceHelp;
@@ -798,6 +797,7 @@ function startMailGame() {
   updateCoinUI();
   resetMailWorkbench();
 }
+
 function resetMailWorkbench() {
   state.mailStep = 'idle';
   state.lastTearFrame = -1;
@@ -839,6 +839,7 @@ function resetMailWorkbench() {
     </div>
   `).join('');
 }
+
 function handleDispenseTicket() {
   if (state.mailStep !== 'idle') return;
 
@@ -949,15 +950,15 @@ function handleLeftTrayTap() {
     showToast('先轻触中间牛皮纸袋打开袋口');
   }
 }
+
 function handleCenterBagClick() {
   const bagImg = document.getElementById('paper-bag-img');
 
   if (state.mailStep === 'parked_left') {
     SoundFX.envelopeCrease();
     state.mailStep = 'ready_drag_to_bag';
-    bagImg.src = SLIP_IN_FRAMES[0]; // 打开袋口 (bag_open.png)
+    bagImg.src = SLIP_IN_FRAMES[0];
 
-    // 袋口打开后，在左下角小票上出现向右拖进纸袋的光点提示
     document.getElementById('drag-to-bag-cue').style.display = 'flex';
     setMailHint('拖入纸袋', '⑤ 按住左下小票，向右拖拽到中间纸袋上');
     return;
@@ -977,7 +978,6 @@ function handleCenterBagClick() {
   }
 }
 
-// 新增手势：按住左下角核对好的小票，真实拖拽移动到中间敞口纸袋上
 (function bindDragTicketToBagGesture() {
   const ticketEl = document.getElementById('parked-ticket-mini');
   const bagEl = document.getElementById('paper-bag-body');
@@ -1001,7 +1001,6 @@ function handleCenterBagClick() {
     const { dx, dy } = getMatDelta(startX, startY, pt.clientX, pt.clientY);
     ticketEl.style.transform = `translate(${dx}px, ${dy}px) scale(1.06) rotate(4deg)`;
 
-    // 实时检测小票中心是否已经拖进了中间纸袋区域
     const tRect = ticketEl.getBoundingClientRect();
     const bRect = bagEl.getBoundingClientRect();
     const tCx = tRect.left + tRect.width / 2;
@@ -1022,7 +1021,6 @@ function handleCenterBagClick() {
     const isOverBag = tCx >= bRect.left && tCx <= bRect.right && tCy >= bRect.top && tCy <= bRect.bottom;
 
     if (isOverBag) {
-      // 成功拖到纸袋口：小票进入袋口（显示 slip_in_01.png），进入向下推入袋底阶段
       SoundFX.cardFlipAir();
       ticketEl.style.display = 'none';
       ticketEl.style.transform = 'translate(0px, 0px)';
@@ -1037,7 +1035,6 @@ function handleCenterBagClick() {
       document.getElementById('bag-gesture-fill').style.width = '25%';
       setMailHint('推进袋底', '⑥ 按住纸袋跟着光点往下推，把小票塞进袋底');
     } else {
-      // 没拖到纸袋上：弹簧回弹回左下角原位
       ticketEl.style.transition = 'transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1)';
       ticketEl.style.transform = 'translate(0px, 0px)';
       document.getElementById('drag-to-bag-cue').style.display = 'flex';
@@ -1052,12 +1049,89 @@ function handleCenterBagClick() {
   window.addEventListener('mouseup', onEnd);
 })();
 
+(function bindBagInteractiveGestures() {
+  const rig = document.getElementById('paper-bag-body');
+  if (!rig) return;
+  let startX = 0, startY = 0, active = false;
+
+  function onStart(e) {
+    if (state.mailStep !== 'bag_opened' && state.mailStep !== 'stamped_ready_tape') return;
+    active = true;
+    const pt = e.touches ? e.touches[0] : e;
+    startX = pt.clientX;
+    startY = pt.clientY;
+  }
+
+  function onMove(e) {
+    if (!active) return;
+    const pt = e.touches ? e.touches[0] : e;
+    const { dx, dy } = getMatDelta(startX, startY, pt.clientX, pt.clientY);
+
+    if (state.mailStep === 'bag_opened') {
+      const progress = Math.max(0, Math.min(1, dy / 90));
+      document.getElementById('bag-gesture-fill').style.width = (25 + progress * 75) + '%';
+
+      const frameIdx = Math.min(SLIP_IN_FRAMES.length - 1, 1 + Math.floor(progress * (SLIP_IN_FRAMES.length - 1)));
+      if (frameIdx !== state.lastSlipFrame) {
+        state.lastSlipFrame = frameIdx;
+        document.getElementById('paper-bag-img').src = SLIP_IN_FRAMES[frameIdx];
+        SoundFX.parchmentRustle();
+      }
+
+      if (progress >= 0.92) {
+        active = false;
+        finishSlippingInBag();
+      }
+      return;
+    }
+
+    if (state.mailStep === 'stamped_ready_tape') {
+      const progress = Math.max(0, Math.min(1, Math.abs(dx) / 90));
+      document.getElementById('bag-gesture-fill').style.width = (progress * 100) + '%';
+      document.getElementById('bag-tape-overlay').style.display = 'block';
+
+      const frameIdx = Math.min(TAPE_FRAMES.length - 1, Math.floor(progress * TAPE_FRAMES.length));
+      if (frameIdx !== state.lastTapeFrame) {
+        state.lastTapeFrame = frameIdx;
+        document.getElementById('bag-tape-img').src = TAPE_FRAMES[frameIdx];
+        SoundFX.tapeGlideTick(frameIdx);
+      }
+
+      if (progress >= 0.92) {
+        active = false;
+        finishTapingAndShip();
+      }
+    }
+  }
+
+  function onEnd() {
+    if (!active) return;
+    active = false;
+    if (state.mailStep === 'bag_opened') {
+      state.lastSlipFrame = 1;
+      document.getElementById('paper-bag-img').src = SLIP_IN_FRAMES[1];
+      document.getElementById('bag-gesture-fill').style.width = '25%';
+    } else if (state.mailStep === 'stamped_ready_tape') {
+      state.lastTapeFrame = -1;
+      document.getElementById('bag-tape-overlay').style.display = 'none';
+      document.getElementById('bag-gesture-fill').style.width = '0%';
+    }
+  }
+
+  rig.addEventListener('touchstart', onStart, { passive: true });
+  window.addEventListener('touchmove', onMove, { passive: true });
+  window.addEventListener('touchend', onEnd);
+  rig.addEventListener('mousedown', onStart);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onEnd);
+})();
+
 function finishSlippingInBag() {
   SoundFX.cardFlipAir();
   state.mailStep = 'ticket_slipped_in';
   document.getElementById('bag-gesture-guide').style.display = 'none';
   document.getElementById('paper-bag-img').src = SLIP_IN_FRAMES[SLIP_IN_FRAMES.length - 1];
-  setMailHint('闭合纸袋', '⑥ 再轻触一次中间纸袋，闭合袋口');
+  setMailHint('闭合纸袋', '⑦ 再轻触一次中间纸袋，闭合袋口');
 }
 
 function handleSelectStamp(stampId) {
@@ -1085,7 +1159,7 @@ function handleSelectStamp(stampId) {
   guide.classList.add('horizontal-mode');
   guide.style.display = 'flex';
   document.getElementById('bag-gesture-fill').style.width = '0%';
-  setMailHint('抹平胶带', '⑧ 按住封口跟着光点横向滑动，抹平胶带寄出');
+  setMailHint('抹平胶带', '⑨ 按住封口跟着光点横向滑动，抹平胶带寄出');
 }
 
 function finishTapingAndShip() {
@@ -1095,7 +1169,6 @@ function finishTapingAndShip() {
   document.getElementById('bag-tape-img').src = TAPE_FRAMES[TAPE_FRAMES.length - 1];
   setMailHint('已寄出', '封口完成，正在寄出！');
 
-  // 首次完整寄出后，自动关闭教学文字模式（后续仅显示极简半透明微字 + 动画光点）
   localStorage.setItem(MAIL_TUTORIAL_KEY, '1');
   mailTutorialMode = false;
   mailForceHelp = false;
@@ -1125,7 +1198,6 @@ function renderSwipeDeckStack() {
   const visibleLayers = Math.min(3, total);
   let html = '';
 
-  // 从底层（layer-2）到顶层（layer-0）渲染重叠扑克牌堆
   for (let layer = visibleLayers - 1; layer >= 0; layer--) {
     const itemIdx = (state.swipeIdx + layer) % total;
     const item = state.vocabItems[itemIdx];
@@ -1213,7 +1285,6 @@ function triggerSwipeFly(dir = 'left') {
   SoundFX.cardFlipAir();
   topCard.classList.add(dir === 'left' ? 'fly-left' : 'fly-right');
 
-  // 底下的第 2 张、第 3 张牌同步平滑上浮接替
   const layer1 = document.getElementById('swipe-card-layer-1');
   const layer2 = document.getElementById('swipe-card-layer-2');
   if (layer1) layer1.style.transform = 'translateY(0) scale(1) rotate(0deg)';
