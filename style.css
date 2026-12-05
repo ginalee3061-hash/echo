@@ -381,149 +381,455 @@ body {
 #hidden-typing-input { position: fixed; top: 10px; left: 10px; width: 1px; height: 1px; opacity: 0.01; border: none; background: transparent; }
 
 /* ==================== 8. 横持切割垫寄邮件工作台 ==================== */
-#screen-unbox { overflow: hidden; background: #232724; }
+/* ==================== 8. 寄邮件手工桌面（图 1 视角 + 实心立体投影 + 极简动画引导） ==================== */
+#screen-unbox { overflow: hidden; background: #2D2620; }
 
 .landscape-desk-mat {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(860px, 96vh);
-  height: min(400px, 95vw);
+  width: min(860px, 98vh);
+  height: min(412px, 98vw);
   transform: translate(-50%, -50%) rotate(90deg);
-  background-color: #D7DFD6;
-  background-image:
-    radial-gradient(rgba(116, 134, 120, 0.26) 1px, transparent 1px),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0%, rgba(196, 208, 196, 0.35) 100%);
-  background-size: 16px 16px, 100% 100%;
-  border: 6px solid #ECEAE2;
-  border-radius: 22px;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48), inset 0 0 0 1.5px dashed rgba(112, 128, 114, 0.45);
+  /* 替换为你的手绘暖光木桌背景图（若文件名不同请修改此处） */
+  background-color: #9A744E;
+  background-image: url('./assets/mail_bg.png');
+  background-size: cover;
+  background-position: center;
+  border-radius: 20px;
   display: flex;
   flex-direction: column;
-  padding: 10px 16px 12px;
+  padding: 10px 18px 12px;
+  overflow: hidden;
 }
 
 @media (orientation: landscape) and (min-width: 600px) {
   .landscape-desk-mat {
-    width: 96%;
-    height: 92%;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
     transform: translate(-50%, -50%) rotate(0deg);
   }
 }
 
-.mat-top-hud { display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 30; }
-.mat-back-btn {
-  background: rgba(255, 253, 248, 0.92); border: 1.5px solid #7C857D;
-  border-radius: 99px; padding: 4px 12px; font-size: 12px; font-weight: 700; color: #464C47; cursor: pointer;
+/* 实心、有厚度但不发虚的立体阴影（贴近图1物理接触感） */
+.hard-shadow-obj {
+  filter:
+    drop-shadow(0 3px 0 rgba(48, 30, 14, 0.42))
+    drop-shadow(0 7px 6px rgba(38, 22, 10, 0.34));
 }
-.mat-hud-prompt {
-  flex: 1; background: rgba(255, 253, 248, 0.95); border: 1.5px dashed #8E9A90;
-  border-radius: 99px; padding: 5px 14px; font-size: 12.5px; font-weight: 700; color: #3E453F; text-align: center;
+.hard-shadow-bag {
+  filter:
+    drop-shadow(0 4px 0 rgba(52, 32, 15, 0.38))
+    drop-shadow(0 10px 8px rgba(35, 20, 8, 0.36));
 }
-.mat-coin-pill { background: #FFF8E3; border: 1.5px solid #D99B38; border-radius: 99px; padding: 4px 12px; font-size: 12.5px; color: #8C550E; }
+.hard-shadow-tray {
+  filter:
+    drop-shadow(0 4px 0 rgba(54, 68, 18, 0.45))
+    drop-shadow(0 9px 7px rgba(35, 22, 10, 0.35));
+}
+.hard-shadow-paper {
+  filter:
+    drop-shadow(0 2px 0 rgba(58, 42, 24, 0.32))
+    drop-shadow(0 5px 4px rgba(35, 22, 10, 0.28));
+}
 
+/* 极简半透明顶栏 */
+.mat-top-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 30;
+  height: 32px;
+}
+.mat-hud-right { display: flex; align-items: center; gap: 8px; }
+
+.mat-glass-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 250, 242, 0.34);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  color: rgba(255, 252, 246, 0.95);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mat-glass-btn.help-btn.active {
+  background: rgba(255, 245, 214, 0.85);
+  color: #5C4326;
+}
+
+.mat-glass-pill {
+  background: rgba(255, 250, 242, 0.32);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 99px;
+  padding: 4px 11px;
+  font-size: 12px;
+  color: rgba(255, 252, 246, 0.95);
+}
+
+/* 极简半透明状态提示文字 */
+.mat-minimal-hint {
+  background: rgba(34, 24, 16, 0.28);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border-radius: 99px;
+  padding: 4px 14px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: rgba(255, 250, 242, 0.88);
+  transition: opacity 0.25s;
+}
+.mat-minimal-hint.hidden-hint { opacity: 0; pointer-events: none; }
+
+/* 图 1 三列桌面格局（整体放大、占满木桌面视觉重心） */
 .mat-board-grid {
   flex: 1;
   width: 100%;
   display: grid;
-  grid-template-columns: 23% 1fr 31%;
-  gap: 8px;
+  grid-template-columns: 30% 38% 32%;
   align-items: center;
+  padding-top: 14px;
+}
+
+/* 左列：出票机在上方，撕下的小票在下方 */
+.mat-col-left {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.mat-dispenser-unit {
+  position: relative;
+  width: 195px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.dispenser-sprite {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: pointer;
+  transition: transform 0.2s var(--spring-snappy);
+}
+.dispenser-sprite:active { transform: scale(0.95); }
+
+.mat-ticket-spot {
+  width: 140px;
+  height: 125px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+}
+
+.desk-torn-ticket {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  animation: ticketDropBounce 0.38s var(--spring-snappy) forwards;
+}
+.desk-torn-ticket img { width: 104px; height: auto; }
+.subtle-tap-dot {
+  margin-top: -8px;
+  background: rgba(58, 42, 26, 0.65);
+  color: rgba(255, 252, 245, 0.92);
+  font-size: 10px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  backdrop-filter: blur(4px);
+}
+
+.tray-filled-ticket {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: bubblePopSpring 0.35s var(--spring-snappy);
+}
+.tray-filled-ticket img { width: 96px; height: auto; }
+.t-req-pill {
+  margin-top: -6px;
+  background: rgba(255, 252, 244, 0.85);
+  color: #3D5B49;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 99px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+/* 中列：大号牛皮纸袋（对齐图1比例与桌面高度） */
+.mat-col-center {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.bag-interactive-rig {
+  position: relative;
+  width: 265px;
+  height: 295px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.bag-interactive-rig.shipped-out {
+  animation: bagShipFlyHorizontal 0.58s var(--spring-snappy) forwards;
+}
+@keyframes bagShipFlyHorizontal {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-280px) rotate(-6deg) scale(0.76); }
+}
+
+.bag-main-sprite {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.applied-stamp-sticker {
+  position: absolute;
+  bottom: 42px;
+  right: 44px;
+  width: 58px;
+  height: 58px;
+  z-index: 18;
+  pointer-events: none;
+  animation: stampSlam 0.35s var(--spring-snappy) forwards;
+}
+.applied-stamp-sticker img { width: 100%; height: 100%; object-fit: contain; }
+
+.bag-tape-layer {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 156px;
+  height: 58px;
+  z-index: 24;
+  pointer-events: none;
+}
+.bag-tape-layer img { width: 100%; height: 100%; object-fit: contain; }
+
+/* 右列：大号竖放绿色邮票盒（还原图1构图） */
+.mat-col-right {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mat-stamps-tray {
+  position: relative;
+  width: 192px;
+  height: 278px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stampbox-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.stamps-4-slots {
+  position: absolute;
+  inset: 34px 24px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 10px;
+  align-items: center;
+  justify-items: center;
+}
+
+.stamp-slot-btn {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.22s var(--spring-snappy);
+}
+.stamp-slot-btn:hover { transform: scale(1.12) rotate(-3deg); }
+.stamp-slot-btn:active { transform: scale(0.92); }
+.stamp-slot-btn.used { opacity: 0.24; pointer-events: none; }
+.stamp-slot-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(42, 58, 16, 0.35));
+}
+
+/* ==================== 动态手势方向动画引导（替代大段文字） ==================== */
+.gesture-ghost-cue {
+  position: absolute;
+  pointer-events: none;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tear-cue { bottom: -18px; left: 50%; transform: translateX(-50%); }
+.bag-cue { top: 44%; left: 50%; transform: translate(-50%, -50%); }
+
+.ghost-finger {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 252, 244, 0.85);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32);
+  animation: swipeDownPulse 1.35s ease-in-out infinite;
+}
+
+.gesture-ghost-cue.horizontal-mode .ghost-finger {
+  animation: swipeHorizontalPulse 1.35s ease-in-out infinite;
+}
+
+@keyframes swipeDownPulse {
+  0% { transform: translateY(-14px) scale(0.92); opacity: 0.2; }
+  30% { opacity: 0.95; }
+  80% { transform: translateY(22px) scale(1); opacity: 0.95; }
+  100% { transform: translateY(26px) scale(0.9); opacity: 0; }
+}
+
+@keyframes swipeHorizontalPulse {
+  0% { transform: translateX(26px) scale(0.92); opacity: 0.2; }
+  30% { opacity: 0.95; }
+  80% { transform: translateX(-26px) scale(1); opacity: 0.95; }
+  100% { transform: translateX(-32px) scale(0.9); opacity: 0; }
+}
+
+.ghost-track-line {
+  width: 48px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.32);
+  border-radius: 99px;
   margin-top: 6px;
   overflow: hidden;
 }
-
-.mat-zone-tray {
-  height: 235px; border: 2px dashed #93A095; border-radius: 16px;
-  background: rgba(246, 249, 245, 0.55); display: flex; flex-direction: column;
-  align-items: center; justify-content: center; padding: 10px; text-align: center; cursor: pointer;
+.ghost-track-line div {
+  width: 0%;
+  height: 100%;
+  background: #FFE58F;
 }
-.mat-zone-tray.active-glow { border-color: var(--accent-blue); background: rgba(235, 242, 255, 0.85); }
-.tray-empty-box span { font-size: 13px; font-weight: 700; color: #5D695F; display: block; }
-.tray-empty-box small { font-size: 11px; color: #839085; display: block; margin-top: 4px; }
 
-.tray-filled-ticket { display: flex; flex-direction: column; align-items: center; animation: bubblePopSpring 0.35s var(--spring-snappy); }
-.tray-filled-ticket img { width: 72px; height: auto; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.14)); }
-.tray-ticket-info { margin-top: 6px; }
-.t-word { font-family: 'Courier Prime', monospace; font-size: 11.5px; font-weight: 700; color: #36332E; max-height: 28px; overflow: hidden; }
-.t-req { display: inline-block; margin-top: 4px; font-size: 10.5px; font-weight: 700; color: #266347; background: #D8F0E3; padding: 2px 8px; border-radius: 99px; }
-.t-hint { margin-top: 4px; font-size: 10.5px; color: #5A665C; font-weight: 600; }
-
-.mat-zone-bag { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
-.bag-interactive-rig {
-  position: relative; width: 245px; height: 255px; display: flex; align-items: center; justify-content: center;
-  cursor: pointer; touch-action: none;
+/* ==================== 全新极简牛皮纸票据卡片设计（替代旧版锯齿弹窗） ==================== */
+.mat-modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(32, 22, 14, 0.44);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 60;
 }
-.bag-interactive-rig.shipped-out { animation: bagShipFlyHorizontal 0.6s var(--spring-snappy) forwards; }
-@keyframes bagShipFlyHorizontal {
-  0% { transform: translateX(0) scale(1); }
-  100% { transform: translateX(-280px) rotate(-8deg) scale(0.7); }
-}
-.bag-main-sprite { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 12px 18px rgba(74, 58, 38, 0.22)); pointer-events: none; }
-.applied-stamp-sticker { position: absolute; bottom: 46px; right: 48px; width: 52px; height: 52px; z-index: 18; pointer-events: none; animation: stampSlam 0.35s var(--spring-snappy) forwards; }
-.applied-stamp-sticker img { width: 100%; height: 100%; object-fit: contain; }
-.bag-tape-layer { position: absolute; top: 86px; left: 50%; transform: translateX(-50%); width: 138px; height: 52px; z-index: 24; pointer-events: none; }
-.bag-tape-layer img { width: 100%; height: 100%; object-fit: contain; }
-
-.bag-gesture-guide {
-  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-  background: rgba(42, 48, 43, 0.92); color: #FFFDF8; padding: 5px 12px; border-radius: 99px;
-  font-size: 11px; font-weight: 600; white-space: nowrap; z-index: 30;
-}
-.gesture-progress-bar { width: 100%; height: 4px; background: rgba(255,255,255,0.25); border-radius: 99px; margin-top: 4px; overflow: hidden; }
-.gesture-progress-bar div { width: 0%; height: 100%; background: #F8DF8B; }
-.bag-caption-tag { margin-top: 2px; background: rgba(255, 253, 248, 0.9); padding: 3px 12px; border-radius: 99px; font-size: 11.5px; font-weight: 600; color: #4E564F; }
-
-.mat-zone-right-col { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 2px 0; }
-.mat-dispenser-unit { position: relative; width: 100%; max-width: 195px; height: 144px; display: flex; align-items: center; justify-content: center; touch-action: none; }
-.dispenser-sprite { width: 100%; height: 100%; object-fit: contain; cursor: pointer; filter: drop-shadow(0 6px 10px rgba(84, 72, 46, 0.16)); }
-.tear-gesture-bar {
-  position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
-  background: rgba(59, 102, 184, 0.94); color: #fff; padding: 5px 12px; border-radius: 99px;
-  font-size: 11px; font-weight: 600; white-space: nowrap; z-index: 25; pointer-events: none;
-}
-.desk-torn-ticket {
-  position: absolute; top: 42px; left: 50%; transform: translateX(-50%);
-  width: 96px; display: flex; flex-direction: column; align-items: center; cursor: pointer; z-index: 26;
-}
-.desk-torn-ticket img { width: 100%; height: auto; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.2)); }
-.ticket-float-tag { margin-top: -10px; background: #E68A3E; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
-
-.mat-stamps-tray { position: relative; width: 196px; height: 132px; display: flex; align-items: center; justify-content: center; }
-.stampbox-art { width: 126px; height: 188px; transform: rotate(90deg); object-fit: contain; filter: drop-shadow(0 6px 10px rgba(72, 88, 38, 0.18)); }
-.stamps-4-slots { position: absolute; inset: 14px 18px; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 6px; align-items: center; justify-items: center; }
-.stamp-slot-btn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.stamp-slot-btn.used { opacity: 0.22; pointer-events: none; }
-.stamp-slot-btn img { width: 100%; height: 100%; object-fit: contain; }
-
-.mat-modal-overlay { position: absolute; inset: 0; background: rgba(38, 44, 39, 0.52); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60; border-radius: 16px; }
 .mat-modal-overlay.open { display: flex; }
 
-.torn-ticket-sheet {
-  position: relative; width: 100%; max-width: 340px; background: #FAF6DC; padding: 16px 20px 14px;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
-  clip-path: polygon(
-    0% 2%, 4% 0%, 8% 2.5%, 13% 0.5%, 18% 2%, 23% 0%, 29% 2%, 34% 0.5%, 40% 2.2%, 46% 0%,
-    52% 2%, 58% 0.4%, 64% 2.2%, 70% 0%, 76% 2%, 82% 0.5%, 88% 2.2%, 94% 0%, 100% 2%,
-    99.5% 15%, 100% 30%, 99.2% 48%, 100% 65%, 99.4% 82%, 100% 98%,
-    95% 100%, 89% 98%, 83% 100%, 77% 98.2%, 71% 100%, 65% 98%, 59% 100%, 53% 98.2%,
-    47% 100%, 41% 98%, 35% 100%, 29% 98.2%, 23% 100%, 17% 98%, 11% 100%, 5% 98.2%, 0% 100%,
-    0.6% 80%, 0% 62%, 0.7% 44%, 0% 25%
-  );
-  animation: bubblePopSpring 0.38s var(--spring-snappy) forwards;
+.minimal-slip-card {
+  width: 100%;
+  max-width: 320px;
+  background: #FCF9F2;
+  border-radius: 16px;
+  padding: 18px 20px 16px;
+  border: 1.5px solid #DFD5C3;
+  animation: bubblePopSpring 0.34s var(--spring-snappy) forwards;
 }
-.torn-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.torn-title { font-family: var(--font-hand); font-size: 19px; font-weight: 700; color: #3D352E; }
-.torn-stamp-req-box { background: #E8F3EC; border: 1.5px dashed #82B39B; border-radius: 6px; padding: 4px 8px; display: flex; align-items: center; gap: 6px; }
-.torn-stamp-req-box img { width: 26px; height: 26px; object-fit: contain; }
-.torn-req-text { display: flex; flex-direction: column; font-size: 11px; line-height: 1.2; color: #2D4F3E; }
-.hand-divider-line { width: 100%; height: 2px; margin: 8px 0; background: repeating-linear-gradient(90deg, #D69A72 0px, #D69A72 14px, transparent 14px, transparent 17px); opacity: 0.75; }
-.torn-middle { text-align: center; padding: 6px 4px; }
-.torn-word-en { font-family: var(--font-hand); font-size: 21px; font-weight: 700; color: #3B332B; line-height: 1.3; }
-.torn-word-zh { font-family: var(--font-hand); font-size: 16px; color: #5C5248; margin-top: 4px; }
-.torn-bottom { text-align: center; padding-top: 4px; cursor: pointer; }
-.torn-drag-action { font-family: var(--font-hand); font-size: 15.5px; font-weight: 700; color: #3B66B8; padding: 4px 10px; }
-.torn-perforated-line { margin-top: 8px; border-bottom: 2px dashed #D69A72; opacity: 0.75; }
+
+.slip-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #ECE4D5;
+}
+
+.slip-serial {
+  font-family: 'Courier Prime', monospace;
+  font-size: 11px;
+  color: #9A9082;
+  letter-spacing: 0.8px;
+}
+
+.slip-stamp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #F1F6F1;
+  border: 1px solid #C6DEC9;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #365C43;
+}
+.slip-stamp-badge img { width: 20px; height: 20px; object-fit: contain; }
+
+.slip-body-content {
+  padding: 16px 4px 18px;
+  text-align: center;
+}
+
+.slip-main-phrase {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  font-weight: 700;
+  color: #36302A;
+  line-height: 1.35;
+}
+
+.slip-sub-meaning {
+  font-size: 13.5px;
+  color: #7D7468;
+  margin-top: 6px;
+}
+
+.slip-confirm-btn {
+  width: 100%;
+  background: #48423B;
+  color: #FAF6EE;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s var(--spring-snappy);
+}
+.slip-confirm-btn:active { transform: scale(0.96); }
 
 /* ==================== 9. 随便滑叠放卡片堆（真叠牌 + 甩飞切换效果） ==================== */
 .swipe-stack-stage {
