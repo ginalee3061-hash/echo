@@ -333,7 +333,8 @@
             </div>
           </div>
 
-          <!-- 撕断后落在出票机下方的小票（图1左下位置） -->
+       
+         <!-- 撕断后落在出票机下方的小票（支持真实拖拽到中间纸袋） -->
           <div id="left-tray-slot" class="mat-ticket-spot" onclick="handleLeftTrayTap()">
             <div id="desk-folded-ticket" class="desk-torn-ticket" style="display:none;" onclick="event.stopPropagation(); handleOpenTicketModal()">
               <img class="hard-shadow-paper" src="./assets/ticket_folded.png" alt="小票" />
@@ -343,9 +344,12 @@
             <div id="parked-ticket-mini" class="tray-filled-ticket" style="display:none;">
               <img class="hard-shadow-paper" src="./assets/ticket_folded.png" alt="已核对小票" />
               <div id="parked-req" class="t-req-pill">山峦</div>
+              <!-- 提示向右拖拽到纸袋的动态光点 -->
+              <div id="drag-to-bag-cue" class="gesture-ghost-cue drag-right-cue" style="display:none;">
+                <div class="ghost-finger"></div>
+              </div>
             </div>
           </div>
-        </div>
 
         <!-- 【中央】大号立体纸袋 + 手势推进（slip_in_01~03） + 邮票 + 胶带（tape01~03） -->
         <div id="center-bag-stage" class="mat-col-center">
