@@ -728,7 +728,6 @@ function setMailHint(shortText, tutorialText) {
     banner.classList.remove('hidden-hint');
   }
 }
-
 function toggleMailHelpGuide() {
   SoundFX.softGearTick();
   mailForceHelp = !mailForceHelp;
@@ -741,10 +740,11 @@ function toggleMailHelpGuide() {
     ready_to_tear: '② 按住小票跟着光点往下拉撕断',
     torn_on_desk: '③ 点击左下角小票查看指定邮票',
     parked_left: '④ 轻触中间牛皮纸袋打开袋口',
-    bag_opened: '⑤ 按住纸袋跟着光点往下塞入小票',
-    ticket_slipped_in: '⑥ 轻触纸袋闭合袋口',
-    bag_closed_ready_stamp: `⑦ 在右侧绿色盒子选「${state.requiredStamp ? state.requiredStamp.name : '对应邮票'}」贴上`,
-    stamped_ready_tape: '⑧ 按住封口跟着光点横向抹平胶带寄出'
+    ready_drag_to_bag: '⑤ 按住左下小票，向右拖拽到中间纸袋上',
+    bag_opened: '⑥ 按住纸袋跟着光点往下推，把小票塞入袋中',
+    ticket_slipped_in: '⑦ 轻触纸袋闭合袋口',
+    bag_closed_ready_stamp: `⑧ 在右侧绿色盒子选「${state.requiredStamp ? state.requiredStamp.name : '对应邮票'}」贴上`,
+    stamped_ready_tape: '⑨ 按住封口跟着光点横向抹平胶带寄出'
   };
   const shortGuides = {
     idle: '轻触出票机',
@@ -752,7 +752,8 @@ function toggleMailHelpGuide() {
     ready_to_tear: '下拉撕票',
     torn_on_desk: '查看小票',
     parked_left: '打开纸袋',
-    bag_opened: '推入袋中',
+    ready_drag_to_bag: '拖入纸袋',
+    bag_opened: '推进袋底',
     ticket_slipped_in: '闭合纸袋',
     bag_closed_ready_stamp: `贴「${state.requiredStamp ? state.requiredStamp.short : ''}」票`,
     stamped_ready_tape: '抹平胶带'
