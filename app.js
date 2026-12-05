@@ -16,17 +16,17 @@ const STAMP_CATALOG = [
 ];
 
 const DISPENSE_AUTO_FRAMES = [
-  './assets/出票 1.png',
-  './assets/出票 2.png',
-  './assets/出票 3.png',
-  './assets/出票 4.png'
+  './assets/ticket_01.png',
+  './assets/ticket_02.png',
+  './assets/ticket_03.png',
+  './assets/ticket_04.png'
 ];
 
 const TEAR_SCRUB_FRAMES = [
-  './assets/出票 4.png',
-  './assets/出票 5.png',
-  './assets/出票 6.png',
-  './assets/出票 7.png'
+  './assets/ticket_04.png',
+  './assets/ticket_05.png',
+  './assets/ticket_06.png',
+  './assets/ticket_07.png'
 ];
 
 const SLIP_IN_FRAMES = [
