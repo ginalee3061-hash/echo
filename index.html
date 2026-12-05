@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <title>手绘语言记忆盒 · Memory Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- 替换为温润干净的手账圆润楷宋与英文打字机字体（彻底告别潦草字体） -->
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=LXGW+WenKai+TC:wght@400;700&family=Patrick+Hand&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+<div id="app-shell">
+
+  <!-- ==================== 0. 初始选择目标学习语言 ==================== -->
+  <section id="screen-lang-init" class="screen">
+    <div class="lang-select-stage">
+      <div class="editorial-title">选择今天想开口的语言</div>
+      <div class="editorial-sub">随时可以在书桌右上角「设置」里切换</div>
+
+      <div class="lang-card-group">
+        <div class="lang-option-btn selected" onclick="chooseTargetLang('en', this)">
+          <div>
+            <div class="lang-title hand-font">英语 · English</div>
+            <div class="lang-sub">Daily Phrases & Casual Chat</div>
+          </div>
+          <span class="check-mark">✓</span>
+        </div>
+
+        <div class="lang-option-btn" onclick="chooseTargetLang('ja', this)">
+          <div>
+            <div class="lang-title hand-font">日语 · 日本語</div>
+            <div class="lang-sub">日常会話・短いフレーズ</div>
+          </div>
+          <span class="check-mark"></span>
+        </div>
+
+        <div class="lang-option-btn" onclick="chooseTargetLang('ko', this)">
+          <div>
+            <div class="lang-title hand-font">韩语 · 한국어</div>
+            <div class="lang-sub">일상 회화 · 짧은 문장</div>
+          </div>
+          <span class="check-mark"></span>
+        </div>
+      </div>
+
+      <div class="sketch-arrow-btn" onclick="SoundFX.inkPenStroke(); goToScreen('screen-onboard-1', 'anim-paper-unfold')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#46423D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 1. 引导页 ==================== -->
+  <section id="screen-onboard-1" class="screen" onclick="advanceOnboardingBubble()">
+    <div class="notebook-layer blurred"></div>
+    <div class="center-stage">
+      <div id="onboard-bubble-box" class="onboarding-bubble hand-bubble-font">
+        写一下你打算在做什么的时候<br>去打卡学习语言
+      </div>
+      <div class="tap-hint-clean">轻触纸面继续…</div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. 习惯契约签名 ==================== -->
+  <section id="screen-onboard-2" class="screen">
+    <div class="notebook-layer"></div>
+    <div id="sign-confirm-bubble" class="onboarding-bubble hand-bubble-font" style="position:absolute; top:52px; right:20px; z-index:10; font-size:15px; padding:12px 18px; display:none;">
+      确定吼！签下名真的至少<br>试试看几天噢
+    </div>
+
+    <div class="contract-form">
+      <div class="contract-label hand-font">我要每次在</div>
+      <input id="habit-anchor-input" class="contract-input hand-font" type="text" placeholder="比如：早上刷牙之后" />
+      <div class="contract-label hand-font" style="margin-top:16px;">至少打开点什么<br>去进行学习</div>
+
+      <div class="signature-box">
+        <canvas id="sig-canvas"></canvas>
+        <div class="sig-line"></div>
+        <div id="sig-hint" class="sig-hint hand-font">在此处手写签下你的名字…</div>
+      </div>
+
+      <div id="to-envelope-btn" class="sketch-arrow-btn" style="align-self:flex-end; margin-top:auto; opacity:0.35; pointer-events:none;" onclick="SoundFX.envelopeCrease(); goToScreen('screen-envelope', 'anim-envelope-drop')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#46423D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. 长按火漆封印信封 ==================== -->
+  <section id="screen-envelope" class="screen">
+    <div class="envelope-stage">
+      <div id="envelope-touch-area" class="envelope-wrapper">
+        <img id="envelope-img" class="envelope-img" src="./assets/信封.png" alt="信封" />
+        <img id="wax-stamp-img" class="wax-stamp-img" src="./assets/stamp.png" alt="火漆印章" />
+      </div>
+
+      <div class="press-track">
+        <div id="press-fill" class="press-fill"></div>
+      </div>
+      <div id="press-caption" class="press-caption hand-font">长按捏住信封封印契约…</div>
+
+      <div id="sealed-bubble" class="onboarding-bubble hand-bubble-font" style="margin-top:30px; display:none; text-align:left;">
+        我已经装好你的契约了<br>接下来带你来正式朗读我们的宣言
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. 打卡宣言页 ==================== -->
+  <section id="screen-manifesto" class="screen" onclick="triggerManifestoHighlights()">
+    <div class="manifesto-stage">
+      <div class="manifesto-paper">
+        <img class="binder-clip" src="./assets/长尾夹.png" alt="长尾夹" />
+        <div class="manifesto-item hand-manifesto-font">
+          <span class="manifesto-num">1.</span>
+          <span class="hl-stroke hl-peach" data-delay="0">再怎么渺小</span>也是打卡成功<br>哪怕今天只<span class="hl-stroke hl-sky" data-delay="180">听懂了半句</span>、<br>或者鼓起勇气<span class="hl-stroke hl-lemon" data-delay="360">憋出三个词</span>，<br>就打卡成功！
+        </div>
+        <div class="manifesto-item hand-manifesto-font">
+          <span class="manifesto-num">2.</span>
+          语言是为了能把<br><span class="hl-stroke hl-mint" data-delay="540">内心想表达的意思</span><br>传达给对方，而不是要交<br><span class="hl-stroke hl-peach" data-delay="720">ai满分答卷</span>啦。
+        </div>
+        <div class="manifesto-tap-tip" id="manifesto-tip">轻触宣言纸面，划出重点高光 ✎</div>
+      </div>
+
+      <div class="sketch-arrow-btn" style="position:absolute; right:32px; bottom:34px;" onclick="event.stopPropagation(); completeOnboardingAndGoDesk()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#46423D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. 书桌主场景 ==================== -->
+  <section id="screen-desk" class="screen">
+    <div class="desk-top-bar">
+      <div class="desk-pill" onclick="SoundFX.softGearTick(); goToScreen('screen-settings', 'anim-drawer-up')">
+        <span>⚙️</span><span id="desk-lang-badge">英语 · 设置</span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <div class="desk-pill coin-pill" onclick="SoundFX.brassCoinChime(); showToast('🪙 寄出邮件可不断累积金币，未来可解锁新文具与邮票！')">
+          <span>🪙</span><span id="desk-coin-count">0</span>
+        </div>
+        <div class="desk-pill" onclick="SoundFX.parchmentRustle(); goToScreen('screen-manifesto', 'anim-paper-unfold')">
+          <span>📜</span><span id="desk-habit-pill">宣言</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="desk-hint-banner">点击 文件夹 · 咖啡杯 · 电脑 · 打印机（看打卡日历）</div>
+
+    <div class="desk-scene">
+      <img class="desk-under" src="./assets/桌子下面.png" alt="桌下" />
+      <img class="desk-surface" src="./assets/桌子.png" alt="桌面" />
+
+      <div class="desk-prop" style="left:0; bottom:37%; width:24%; z-index:4;" onclick="SoundFX.folderTabSlide(); openArchiveHub()">
+        <span class="prop-label">词汇 & 情景库</span>
+        <img src="./assets/文件.png" style="width:100%; display:block;" alt="文件" />
+      </div>
+
+      <div class="desk-prop" style="left:2%; bottom:57%; width:15%; z-index:5; pointer-events:none;">
+        <img src="./assets/植物.png" style="width:100%; display:block;" alt="植物" />
+      </div>
+
+      <div class="desk-prop" style="left:19%; bottom:32%; width:14%; z-index:6;" onclick="SoundFX.porcelainClink(); goToScreen('screen-cafe', 'anim-cafe-pan')">
+        <span class="prop-label">聊看看</span>
+        <img src="./assets/咖啡.png" style="width:100%; display:block;" alt="咖啡" />
+      </div>
+
+      <div class="desk-prop" style="left:33%; bottom:36%; width:38%; z-index:5;" onclick="SoundFX.crtWarmHum(); goToScreen('screen-tasks', 'anim-crt-zoom')">
+        <span class="prop-label">今日微任务</span>
+        <img src="./assets/电脑.png" style="width:100%; display:block;" alt="电脑" />
+      </div>
+
+      <div class="desk-prop" style="right:0; bottom:37%; width:27%; z-index:4;" onclick="openCalendarReceipt()">
+        <span class="prop-label">打印打卡日历</span>
+        <img src="./assets/打印机.png" style="width:100%; display:block;" alt="打印机" />
+      </div>
+    </div>
+
+    <!-- 打印机吐出的打卡日历小票弹窗 -->
+    <div id="calendar-receipt-modal" class="modal-overlay" onclick="if(event.target===this) closeCalendarReceipt()">
+      <div class="receipt-paper">
+        <div class="receipt-header">
+          <div style="font-weight:700; font-size:14px; letter-spacing:1px;">MEMORY DESK · 打卡存根</div>
+          <div id="receipt-month-label" style="font-size:11.5px; color:#7A7772; margin-top:2px;">2026年 12月</div>
+        </div>
+
+        <div class="receipt-stats-row">
+          <div>
+            <div class="r-stat-num" id="receipt-total-days">0</div>
+            <div class="r-stat-label">累计打卡天</div>
+          </div>
+          <div>
+            <div class="r-stat-num" id="receipt-streak-days">0</div>
+            <div class="r-stat-label">连续打卡天</div>
+          </div>
+          <div>
+            <div class="r-stat-num" id="receipt-coin-days">0</div>
+            <div class="r-stat-label">累计金币</div>
+          </div>
+        </div>
+
+        <div class="receipt-weekdays">
+          <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+        </div>
+        <div id="receipt-calendar-grid" class="receipt-calendar-grid"></div>
+
+        <div class="receipt-footer">
+          <div id="receipt-habit-note" style="font-size:11px; color:#7A7772;">契约：每天开口一点点</div>
+          <button class="mini-pill-btn" style="margin-top:10px; width:100%;" onclick="closeCalendarReceipt()">收好小票</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5.5 设置与 Active Recall 计分规则 ==================== -->
+  <section id="screen-settings" class="screen">
+    <button class="nav-back" onclick="SoundFX.softReturnWood(); goToScreen('screen-desk', 'anim-desk-settle')">←</button>
+    <div style="padding:74px 24px 40px;">
+      <div style="font-size:17px; font-weight:700; margin-bottom:14px;">设置 & Active Recall 规则</div>
+
+      <div class="stats-strip" style="margin-bottom:16px;">
+        <div style="font-weight:700; margin-bottom:10px; color:#3B66B8;">切换目标学习语言</div>
+        <div style="display:flex; gap:8px;">
+          <button id="set-lang-en" class="filter-chip active" onclick="switchLangInSettings('en')">英语 English</button>
+          <button id="set-lang-ja" class="filter-chip" onclick="switchLangInSettings('ja')">日语 日本語</button>
+          <button id="set-lang-ko" class="filter-chip" onclick="switchLangInSettings('ko')">韩语 한국어</button>
+        </div>
+      </div>
+
+      <div class="index-card-item" style="cursor:default;">
+        <div class="card-top-row">
+          <span>CORE SCORING RULE</span>
+          <span>ACTIVE RECALL</span>
+        </div>
+        <div style="font-size:14px; font-weight:700; margin-bottom:8px; color:#2D2B28;">
+          熟练度如何晋升？实战主动输出匹配！
+        </div>
+        <div style="font-size:13px; line-height:1.78; color:#5A5752;">
+          1. <b>看懂不算熟练：</b>在档案库里翻看或点击词条，不会直接变成「随口能说」。<br><br>
+          2. <b>真实对话主动调用（核心计分）：</b>前往咖啡角「聊看看」，在回复对方问题时，只要你写出的句子里<b>主动包含</b>了档案库里收藏的单词、短语或句型并匹配成功，该词条才会获得熟练度加分，正式晋升为「● 随口能说」！<br><br>
+          3. <b>横持手工寄邮件：</b>横持手机在切割垫操作台上亲手撕票、推进袋口、贴对应邮票、抹平胶带封口，即可累积金币。
+        </div>
+      </div>
+
+      <button class="mini-pill-btn" style="width:100%; margin-top:10px; color:#8A8782;" onclick="replayOnboarding()">重新体验开头契约引导</button>
+    </div>
+  </section>
+
+  <!-- ==================== 6. 今日任务选择 ==================== -->
+  <section id="screen-tasks" class="screen">
+    <button class="nav-back" onclick="SoundFX.softReturnWood(); goToScreen('screen-desk', 'anim-desk-settle')">←</button>
+
+    <div class="task-hub">
+      <div class="toggle-switch-wrap">
+        <img id="task-toggle-img" class="toggle-img" src="./assets/灰按钮.png" alt="任务开关" />
+        <div id="task-status-label" class="task-status-text">随便选一个完成今天的任务</div>
+      </div>
+
+      <div class="task-menu-list">
+        <button class="task-menu-btn" onclick="SoundFX.pagerChirp(); startTypingGame()">
+          <span>发个信息</span>
+          <span id="badge-typing" class="task-badge-done" style="display:none;">已完成</span>
+        </button>
+        <button class="task-menu-btn" onclick="SoundFX.matDropThud(); startMailGame()">
+          <span>寄邮件</span>
+          <span id="badge-unbox" class="task-badge-done" style="display:none;">已完成</span>
+        </button>
+        <button class="task-menu-btn" onclick="SoundFX.deckShuffleFan(); startSwipeCards()">
+          <span>随便滑</span>
+          <span id="badge-swipe" class="task-badge-done" style="display:none;">已完成</span>
+        </button>
+      </div>
+
+      <img class="laptop-3d-decor" src="./assets/3d电脑.png" alt="电脑插画" />
+    </div>
+  </section>
+
+  <!-- ==================== 7. 绿屏掌机打字 ==================== -->
+  <section id="screen-typing" class="screen">
+    <button class="nav-back" onclick="SoundFX.softReturnWood(); blurTypingInput(); goToScreen('screen-tasks', 'anim-crt-zoom')">←</button>
+
+    <div class="typing-source-switch" onclick="SoundFX.softGearTick(); toggleTypingSource()">
+      <span>⚙️</span><span id="typing-source-label">词库：短语单词</span>
+    </div>
+
+    <div id="typing-viewport-stage" class="typing-viewport-stage">
+      <div id="typing-tag-slip" class="typing-tag-slip">
+        <span id="typing-target-ref">The fabric comes first.</span>
+      </div>
+
+      <div id="pager-camera-rig" class="pager-camera-rig" onclick="focusTypingInput()">
+        <img class="pager-img-closeup" src="./assets/打字2.png" alt="绿屏特写" />
+
+        <div id="lcd-screen-box" class="lcd-screen-box">
+          <div id="lcd-render-area" class="lcd-matrix-text"></div>
+          <div class="lcd-footer-bar">
+            <span id="lcd-status-tag">TYPE TO MATCH</span>
+            <span id="typing-progress-num">0/23</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <input id="hidden-typing-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+  </section>
+
+  <!-- ==================== 8. 横持切割垫沉浸式手工寄邮件工作台 ==================== -->
+  <section id="screen-unbox" class="screen">
+    <div id="landscape-desk-mat" class="landscape-desk-mat">
+
+      <div class="mat-top-hud">
+        <button class="mat-back-btn" onclick="SoundFX.softReturnWood(); goToScreen('screen-tasks', 'anim-crt-zoom')">← 返回</button>
+        <div id="mail-step-banner" class="mat-hud-prompt">① 点击右上金色出票机出票</div>
+        <div class="mat-coin-pill">🪙 <b id="mail-coin-count">0</b></div>
+      </div>
+
+      <div class="mat-board-grid">
+        <!-- 左上暂存空位 -->
+        <div id="left-tray-slot" class="mat-zone-tray" onclick="handleLeftTrayTap()">
+          <div id="left-tray-placeholder" class="tray-empty-box">
+            <span>暂存空位</span>
+            <small>撕票核对后放此</small>
+          </div>
+
+          <div id="parked-ticket-mini" class="tray-filled-ticket" style="display:none;">
+            <img src="./assets/票.png" alt="已就位小票" />
+            <div class="tray-ticket-info">
+              <div id="parked-word" class="t-word">...</div>
+              <div id="parked-req" class="t-req">指定：山峦</div>
+              <div id="parked-action-hint" class="t-hint">先点中间开袋</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 正中央牛皮纸袋 -->
+        <div id="center-bag-stage" class="mat-zone-bag">
+          <div id="paper-bag-body" class="bag-interactive-rig" onclick="handleCenterBagClick()">
+            <img id="paper-bag-img" class="bag-main-sprite" src="./assets/bag_closed.png" alt="牛皮纸袋" />
+
+            <div id="applied-stamp-on-bag" class="applied-stamp-sticker" style="display:none;">
+              <img id="applied-stamp-img" src="./assets/stamp01.png" alt="已贴邮票" />
+            </div>
+
+            <div id="bag-tape-overlay" class="bag-tape-layer" style="display:none;">
+              <img id="bag-tape-img" src="./assets/tape01.png" alt="胶带封口" />
+            </div>
+
+            <div id="bag-gesture-guide" class="bag-gesture-guide" style="display:none;">
+              <span id="bag-gesture-text">↓ 按住向下推进纸袋</span>
+              <div class="gesture-progress-bar"><div id="bag-gesture-fill"></div></div>
+            </div>
+          </div>
+          <div id="bag-state-caption" class="bag-caption-tag">闭合纸袋 · 轻触打开</div>
+        </div>
+
+        <!-- 右侧上下双区：出票机（含下拉撕票 5,6,7） + 绿色邮票盘 -->
+        <div class="mat-zone-right-col">
+          <div id="dispenser-box" class="mat-dispenser-unit">
+            <img id="dispenser-anim-img" class="dispenser-sprite" src="./assets/出票 1.png" onclick="handleDispenseTicket()" alt="出票机" />
+
+            <div id="desk-folded-ticket" class="desk-torn-ticket" style="display:none;" onclick="handleOpenTicketModal()">
+              <img src="./assets/票.png" alt="撕下的小票" />
+              <span class="ticket-float-tag">点开看要求</span>
+            </div>
+
+            <div id="tear-gesture-bar" class="tear-gesture-bar" style="display:none;">
+              <span>↓ 按住小票往下拉撕断</span>
+              <div class="gesture-progress-bar"><div id="tear-gesture-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="mat-stamps-tray">
+            <img src="./assets/stampbox.png" class="stampbox-art" alt="邮票盒" />
+            <div id="stamps-grid" class="stamps-4-slots"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手撕锯齿米黄展开小票弹窗 -->
+      <div id="ticket-inspect-modal" class="mat-modal-overlay" onclick="if(event.target===this) closeTicketModal()">
+        <div id="torn-ticket-sheet" class="torn-ticket-sheet">
+          <div class="torn-section torn-top">
+            <div class="torn-title">ARCHIVE TICKET</div>
+            <div class="torn-stamp-req-box">
+              <img id="inspect-req-stamp-img" src="./assets/stamp01.png" alt="指定邮票" />
+              <div class="torn-req-text">
+                <span>指定：</span>
+                <b id="inspect-req-stamp-name">山峦邮票</b>
+              </div>
+            </div>
+          </div>
+
+          <div class="hand-divider-line"></div>
+
+          <div class="torn-section torn-middle">
+            <div id="inspect-word-en" class="torn-word-en">The fabric comes first.</div>
+            <div id="inspect-word-zh" class="torn-word-zh">面料是第一位的</div>
+          </div>
+
+          <div class="hand-divider-line"></div>
+
+          <div class="torn-section torn-bottom" onclick="moveTicketToLeftTray()">
+            <div class="torn-drag-action">← 放入左边空位准备装袋</div>
+            <div class="torn-perforated-line"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 9. 随便滑叠放卡片复习（真叠牌堆 + 飞走切牌动效） ==================== -->
+  <section id="screen-swipe" class="screen">
+    <button class="nav-back" onclick="SoundFX.softReturnWood(); goToScreen('screen-tasks', 'anim-crt-zoom')">←</button>
+    <div style="padding-top:26px; text-align:center;">
+      <div style="font-size:15px; font-weight:700; color:#4A4845;">随便滑一滑 · 复习回顾</div>
+      <div style="font-size:11.5px; color:#8A8782; margin-top:3px;">左右拨动顶层卡片，或点击底部按钮切牌</div>
+    </div>
+
+    <!-- 多层真实重叠扑克/索引牌堆容器 -->
+    <div id="swipe-stack-stage" class="swipe-stack-stage"></div>
+
+    <div class="swipe-bottom-controls">
+      <button class="mini-pill-btn swipe-ctrl-btn" style="background:#FCE8D5; color:#B86420; border-color:#E5B78E;" onclick="triggerSwipeFly('left')">
+        ← 有印象 ✓
+      </button>
+      <button class="mini-pill-btn swipe-ctrl-btn" onclick="triggerSwipeFly('right')">
+        下一张 →
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== 10. 双档案库 ==================== -->
+  <section id="screen-archive" class="screen">
+    <button class="nav-back" onclick="SoundFX.softReturnWood(); goToScreen('screen-desk', 'anim-desk-settle')">←</button>
+
+    <div class="archive-header">
+      <button id="tab-vocab" class="archive-tab-btn" onclick="SoundFX.folderTabSlide(); selectArchiveTab('vocab')">
+        <img src="./assets/词汇库.png" alt="词汇库" />
+        <span>短句与单词</span>
+      </button>
+
+      <button id="tab-drama" class="archive-tab-btn" onclick="SoundFX.folderTabSlide(); selectArchiveTab('drama')">
+        <img src="./assets/情景剧库.png" alt="情景剧库" />
+        <span>情景对话库</span>
+      </button>
+    </div>
+
+    <img id="pencil-divider" class="pencil-divider-img" src="./assets/铅笔分割线.png" alt="分割线" />
+
+    <div id="archive-body" class="archive-body">
+      <div class="stats-strip">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span id="archive-summary-line">总收录 4 条</span>
+          <button class="mini-pill-btn" style="background:var(--accent-matcha); font-weight:600; padding:4px 10px;" onclick="SoundFX.softGearTick(); openAddArchiveModal()">+ 添加</button>
+        </div>
+        <div style="font-size:11px; color:#8A8782; margin-top:5px;">💡 在「聊看看」对话中主动用到词句并匹配成功，才会晋升为「随口能说」</div>
+        <div class="stats-filters">
+          <div class="filter-chip active" data-filter="all" onclick="setArchiveFilter('all', this)">全部</div>
+          <div class="filter-chip" data-filter="mastered" onclick="setArchiveFilter('mastered', this)"><span class="dot-mastered"></span>随口能说</div>
+          <div class="filter-chip" data-filter="dormant" onclick="setArchiveFilter('dormant', this)"><span class="dot-dormant"></span>待实战唤醒</div>
+        </div>
+      </div>
+
+      <div id="archive-list-container"></div>
+    </div>
+
+    <div id="add-archive-modal" class="modal-overlay" onclick="if(event.target===this) closeAddArchiveModal()">
+      <div class="modal-card">
+        <div id="add-archive-title" style="font-size:14.5px; font-weight:700;">添加新收藏到词汇库</div>
+        <input id="arc-input-1" class="contract-input" placeholder="外文短句 / 长句 / 单词" />
+        <input id="arc-input-2" class="contract-input" placeholder="中文释义 / 你的台词回应" />
+        <input id="arc-input-3" class="contract-input" placeholder="自定义标签（如：# 日常）" />
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:4px;">
+          <button class="mini-pill-btn" onclick="closeAddArchiveModal()">取消</button>
+          <button class="mini-pill-btn" style="background:var(--accent-matcha); font-weight:600;" onclick="confirmAddArchiveItem()">确认添加</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 11. 咖啡角入口 ==================== -->
+  <section id="screen-cafe" class="screen">
+    <button class="nav-back" onclick="SoundFX.softReturnWood(); goToScreen('screen-desk', 'anim-desk-settle')">←</button>
+
+    <div class="cafe-hub">
+      <div class="cafe-main-btn" onclick="SoundFX.bistroChairSlide(); openChatPractice()">聊看看</div>
+      <div class="cafe-sub-actions">
+        <button onclick="SoundFX.softGearTick(); openNewDialogueModal()">添加</button>
+        <span>|</span>
+        <button onclick="SoundFX.deckShuffleFan(); openChatCardsWall()">查看聊天</button>
+      </div>
+      <img class="cafe-table-img" src="./assets/情景首页.png" alt="情景首页" />
+    </div>
+
+    <div id="add-chat-modal" class="modal-overlay" onclick="if(event.target===this) closeNewDialogueModal()">
+      <div class="modal-card">
+        <div style="font-size:14px; font-weight:600; color:#4A4845;">添加一条新情景对话</div>
+        <input id="new-partner-en" class="contract-input" placeholder="对方发问（目标语言）" />
+        <input id="new-partner-zh" class="contract-input" placeholder="中文意思与解读（选填）" />
+        <input id="new-saved-reply-init" class="contract-input" placeholder="预设参考回复（盲测后可掀开对照）" />
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:4px;">
+          <button class="mini-pill-btn" onclick="closeNewDialogueModal()">取消</button>
+          <button class="mini-pill-btn" style="background:var(--accent-matcha); font-weight:600;" onclick="confirmAddDialogue()">保存并去聊看看</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 11.5 「查看聊天」多卡片滑动总览墙 ==================== -->
+  <section id="screen-chat-wall" class="screen">
+    <button class="nav-back" onclick="SoundFX.softReturnWood(); goToScreen('screen-cafe', 'anim-cafe-pan')">←</button>
+    <div style="padding:68px 22px 12px; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:17px; font-weight:700; color:#4A4845;">全部聊天卡片</div>
+        <div style="font-size:12px; color:#8A8782; margin-top:2px;">左右滑动浏览卡片 · 点击任意卡片进入对聊练习</div>
+      </div>
+      <span id="chat-wall-count" class="hang-tag">3 组</span>
+    </div>
+
+    <div id="chat-cards-carousel" class="chat-cards-carousel"></div>
+
+    <div style="padding:4px 22px 42px;">
+      <div style="font-size:12px; font-weight:600; color:#7A7772; margin-bottom:10px;">全部对话速览列表</div>
+      <div id="chat-cards-stack"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 12. 「聊看看」红椅子对聊 ==================== -->
+  <section id="screen-chat-practice" class="screen">
+    <button class="nav-back" onclick="SoundFX.softReturnWood(); goToScreen('screen-cafe', 'anim-cafe-pan')">←</button>
+
+    <div class="chat-top-nav">
+      <button class="chat-nav-arrow" onclick="SoundFX.cardFlipAir(); switchChatScenario(-1)">‹</button>
+      <div id="chat-dots-bar" class="chat-dots-bar"></div>
+      <button class="chat-nav-arrow" onclick="SoundFX.cardFlipAir(); switchChatScenario(1)">›</button>
+    </div>
+
+    <div id="chat-swipe-stage" class="chat-swipe-stage">
+      <div id="pink-prompt-bubble" class="pink-bubble-box">
+        Would you like your coffee for here or to go?
+      </div>
+
+      <div class="yellow-reply-btn" onclick="SoundFX.parchmentRustle(); openReplyDrawer()"></div>
+
+      <div class="chat-swipe-hint">左右滑动切换情景 · 点击黄色气泡回复</div>
+    </div>
+
+    <img class="chat-chair-img" src="./assets/聊看看椅子.png" alt="红色塑料椅" />
+
+    <div id="drawer-backdrop" class="drawer-backdrop" onclick="closeReplyDrawer()"></div>
+    <div id="reply-sheet" class="reply-sheet">
+      <div style="display:flex; align-items:flex-start; gap:12px;">
+        <div class="triangle-right" style="margin-top:4px;"></div>
+        <div>
+          <div id="sheet-partner-en" style="font-family:'Courier Prime',monospace; font-size:14px; font-weight:700; color:#3D3A36;">
+            Would you like your coffee for here or to go?
+          </div>
+          <div id="sheet-partner-zh" style="font-size:12px; color:#8A8680; margin-top:3px;">
+            请问您的咖啡是在这里喝还是带走？
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px; margin-top:2px;">
+        <textarea id="user-draft-input" class="gray-textarea" placeholder="试着自己写下你的回复（用到收藏过的词句会触发熟练度加分！）..."></textarea>
+        <div class="triangle-left"></div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-matcha-pill" style="background:#FCE8D5; color:#B86420;" onclick="submitPracticeReply()">发送回复 · 检测词句命中</button>
+        <button class="btn-black-pill" onclick="SoundFX.softGearTick(); copyPromptForPhoneAI()">复制给手机 AI</button>
+      </div>
+
+      <div id="spoiler-box" class="spoiler-box" onclick="SoundFX.parchmentRustle(); this.classList.toggle('revealed')">
+        <div class="spoiler-hidden-text">🙈 轻触掀开上次保存的标准回复与解读</div>
+        <div id="spoiler-saved-reply" class="spoiler-real-text">To go, please. Thanks!</div>
+      </div>
+
+      <textarea id="new-saved-input" class="gray-textarea" style="height:62px;" placeholder="把 AI 润色后的地道回复与解读粘贴在这里保存..."></textarea>
+      <button class="btn-matcha-pill" onclick="saveUpdatedReply()">修改回复 并 保存</button>
+    </div>
+  </section>
+
+  <!-- ==================== 13. 每日首次达成庆祝弹窗 ==================== -->
+  <div id="celebration-modal" class="celebration-modal">
+    <div id="confetti-layer" class="confetti-layer"></div>
+    <div class="celebration-card">
+      <div class="cat-video-frame">
+        <video id="cat-celebrate-video" autoplay loop muted playsinline>
+          <source src="./assets/猫咪庆祝.webm" type="video/webm" />
+          <source src="./assets/猫咪庆祝.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <div id="celebrate-typewriter" class="celebrate-typewriter"></div>
+      <div class="celebrate-actions">
+        <button class="minimal-action-btn primary" onclick="handleCelebrateStay()">继续留下</button>
+        <button class="minimal-action-btn" onclick="handleCelebrateReturn()">返回</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast">提示消息</div>
+
+</div>
+
+<script src="./sound.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
