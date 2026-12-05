@@ -1,8 +1,9 @@
-# 手绘语言记忆盒 · Memory Desk
+# 手绘语言记忆盒 · Memory Desk (完整手绘素材接入版)
 
-## 文件结构说明
-- `index.html`: 主应用结构（含初始语言选择、手写契约、宣言高光动画、书桌场景、绿屏掌机、拆箱流水线、档案库、咖啡角与猫咪庆祝弹窗）
-- `style.css`: 手绘纸张质感样式、弹簧动画（无渐变淡入）、水彩高光展开与 CSS 撒花效果
-- `sound.js`: 15 种独立物理合成音效与触感马达振动（铅笔划纸、陶瓷咖啡杯、木桌轻敲、火漆盖章、纸箱拆封等）
-- `app.js`: Active Recall 实战匹配计分、键盘视口自适应与状态管理
-- `assets/`: 请将你的 28 张透明 PNG 素材与 `猫咪庆祝.mp4` 放入此文件夹
+## 已接入的 assets/ 素材文件名清单
+- 出票机序列帧：`出票 1.png` ~ `出票 7.png`
+- 桌上折叠小票：`票.png`
+- 牛皮纸袋状态：`bag_closed.png`、`bag_open.png`
+- 小票滑入纸袋序列帧：`slip_in_01.png`、`slip_in_02.png`、`slip_in_03.png`
+- 绿色邮票盒与 4 枚邮票：`stampbox.png`、`stamp01.png`、`stamp02.png`、`stamp03.png`、`stamp04.png`
+- 黄色胶带封口序列帧：`tape01.png`、`tape02.png`、`tape03.png`
