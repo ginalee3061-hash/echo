@@ -491,13 +491,14 @@ body {
 .mat-minimal-hint.hidden-hint { opacity: 0; pointer-events: none; }
 
 /* 图 1 三列桌面格局（整体放大、占满木桌面视觉重心） */
+/* 图 1 三列桌面格局（中央纸袋放大，左右比例均衡） */
 .mat-board-grid {
   flex: 1;
   width: 100%;
   display: grid;
-  grid-template-columns: 30% 38% 32%;
+  grid-template-columns: 27% 44% 29%;
   align-items: center;
-  padding-top: 14px;
+  padding-top: 10px;
 }
 
 /* 左列：出票机在上方，撕下的小票在下方 */
@@ -507,14 +508,15 @@ body {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   position: relative;
+  z-index: 25;
 }
 
 .mat-dispenser-unit {
   position: relative;
-  width: 195px;
-  height: 120px;
+  width: 185px;
+  height: 115px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -547,7 +549,7 @@ body {
   cursor: pointer;
   animation: ticketDropBounce 0.38s var(--spring-snappy) forwards;
 }
-.desk-torn-ticket img { width: 104px; height: auto; }
+.desk-torn-ticket img { width: 100px; height: auto; }
 .subtle-tap-dot {
   margin-top: -8px;
   background: rgba(58, 42, 26, 0.65);
@@ -559,41 +561,53 @@ body {
 }
 
 .tray-filled-ticket {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  touch-action: none;
+  cursor: grab;
+  z-index: 40;
   animation: bubblePopSpring 0.35s var(--spring-snappy);
 }
-.tray-filled-ticket img { width: 96px; height: auto; }
+.tray-filled-ticket:active { cursor: grabbing; }
+.tray-filled-ticket img { width: 94px; height: auto; pointer-events: none; }
 .t-req-pill {
   margin-top: -6px;
-  background: rgba(255, 252, 244, 0.85);
+  background: rgba(255, 252, 244, 0.88);
   color: #3D5B49;
   font-size: 10.5px;
   font-weight: 700;
   padding: 2px 10px;
   border-radius: 99px;
   box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  pointer-events: none;
 }
 
-/* 中列：大号牛皮纸袋（对齐图1比例与桌面高度） */
+/* 中列：大号牛皮纸袋（显著放大 + 拖放目标高亮） */
 .mat-col-center {
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
+  z-index: 15;
 }
 
 .bag-interactive-rig {
   position: relative;
-  width: 265px;
-  height: 295px;
+  width: 325px;
+  height: 350px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   touch-action: none;
+  transition: transform 0.25s var(--spring-snappy);
+}
+
+.bag-interactive-rig.drop-target-hover {
+  transform: scale(1.06);
 }
 
 .bag-interactive-rig.shipped-out {
@@ -601,7 +615,7 @@ body {
 }
 @keyframes bagShipFlyHorizontal {
   0% { transform: translateY(0) scale(1); }
-  100% { transform: translateY(-280px) rotate(-6deg) scale(0.76); }
+  100% { transform: translateY(-290px) rotate(-6deg) scale(0.76); }
 }
 
 .bag-main-sprite {
@@ -611,42 +625,45 @@ body {
   pointer-events: none;
 }
 
+/* 贴在纸袋右下角的邮票（随放大后的纸袋等比校准） */
 .applied-stamp-sticker {
   position: absolute;
-  bottom: 42px;
-  right: 44px;
-  width: 58px;
-  height: 58px;
+  bottom: 54px;
+  right: 62px;
+  width: 62px;
+  height: 62px;
   z-index: 18;
   pointer-events: none;
   animation: stampSlam 0.35s var(--spring-snappy) forwards;
 }
 .applied-stamp-sticker img { width: 100%; height: 100%; object-fit: contain; }
 
+/* 校准后的胶带封口位置：精准压在闭合纸袋的翻盖封口线上 */
 .bag-tape-layer {
   position: absolute;
-  top: 96px;
+  top: 124px;
   left: 50%;
   transform: translateX(-50%);
-  width: 156px;
-  height: 58px;
+  width: 192px;
+  height: 68px;
   z-index: 24;
   pointer-events: none;
 }
 .bag-tape-layer img { width: 100%; height: 100%; object-fit: contain; }
 
-/* 右列：大号竖放绿色邮票盒（还原图1构图） */
+/* 右列：竖放绿色邮票盒（邮票收紧在盒子内框里，绝不跑出边界） */
 .mat-col-right {
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  z-index: 15;
 }
 
 .mat-stamps-tray {
   position: relative;
-  width: 192px;
-  height: 278px;
+  width: 188px;
+  height: 274px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -661,18 +678,18 @@ body {
 
 .stamps-4-slots {
   position: absolute;
-  inset: 34px 24px;
+  inset: 50px 36px;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   grid-template-rows: repeat(2, 1fr);
-  gap: 10px;
+  gap: 8px;
   align-items: center;
   justify-items: center;
 }
 
 .stamp-slot-btn {
-  width: 56px;
-  height: 56px;
+  width: 46px;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -689,7 +706,7 @@ body {
   filter: drop-shadow(0 2px 2px rgba(42, 58, 16, 0.35));
 }
 
-/* ==================== 动态手势方向动画引导（替代大段文字） ==================== */
+/* ==================== 动态手势方向动画引导 ==================== */
 .gesture-ghost-cue {
   position: absolute;
   pointer-events: none;
@@ -699,8 +716,9 @@ body {
   align-items: center;
 }
 
-.tear-cue { bottom: -18px; left: 50%; transform: translateX(-50%); }
-.bag-cue { top: 44%; left: 50%; transform: translate(-50%, -50%); }
+.tear-cue { bottom: -16px; left: 50%; transform: translateX(-50%); }
+.bag-cue { top: 48%; left: 50%; transform: translate(-50%, -50%); }
+.drag-right-cue { top: 38%; left: 55%; }
 
 .ghost-finger {
   width: 24px;
@@ -712,38 +730,20 @@ body {
   animation: swipeDownPulse 1.35s ease-in-out infinite;
 }
 
+.drag-right-cue .ghost-finger {
+  animation: dragToRightPulse 1.35s ease-in-out infinite;
+}
+
 .gesture-ghost-cue.horizontal-mode .ghost-finger {
   animation: swipeHorizontalPulse 1.35s ease-in-out infinite;
 }
 
-@keyframes swipeDownPulse {
-  0% { transform: translateY(-14px) scale(0.92); opacity: 0.2; }
+@keyframes dragToRightPulse {
+  0% { transform: translateX(0) scale(0.92); opacity: 0.25; }
   30% { opacity: 0.95; }
-  80% { transform: translateY(22px) scale(1); opacity: 0.95; }
-  100% { transform: translateY(26px) scale(0.9); opacity: 0; }
+  80% { transform: translateX(52px) scale(1); opacity: 0.95; }
+  100% { transform: translateX(62px) scale(0.9); opacity: 0; }
 }
-
-@keyframes swipeHorizontalPulse {
-  0% { transform: translateX(26px) scale(0.92); opacity: 0.2; }
-  30% { opacity: 0.95; }
-  80% { transform: translateX(-26px) scale(1); opacity: 0.95; }
-  100% { transform: translateX(-32px) scale(0.9); opacity: 0; }
-}
-
-.ghost-track-line {
-  width: 48px;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.32);
-  border-radius: 99px;
-  margin-top: 6px;
-  overflow: hidden;
-}
-.ghost-track-line div {
-  width: 0%;
-  height: 100%;
-  background: #FFE58F;
-}
-
 /* ==================== 全新极简牛皮纸票据卡片设计（替代旧版锯齿弹窗） ==================== */
 .mat-modal-overlay {
   position: absolute;
