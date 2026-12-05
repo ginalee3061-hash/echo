@@ -711,6 +711,55 @@ document.getElementById('hidden-typing-input').addEventListener('input', (e) => 
 });
 
 // ==================== 6. 横持切割垫沉浸式手势寄邮件工作台 ====================
+
+// ==================== 6. 横持切割垫沉浸式手势寄邮件工作台 ====================
+const MAIL_TUTORIAL_KEY = 'memory_desk_mail_seen_v1';
+let mailTutorialMode = !localStorage.getItem(MAIL_TUTORIAL_KEY);
+let mailForceHelp = false;
+
+function setMailHint(shortText, tutorialText) {
+  const banner = document.getElementById('mail-step-banner');
+  if (!banner) return;
+  if (mailTutorialMode || mailForceHelp) {
+    banner.textContent = tutorialText || shortText;
+    banner.classList.remove('hidden-hint');
+  } else {
+    banner.textContent = shortText;
+    banner.classList.remove('hidden-hint');
+  }
+}
+
+function toggleMailHelpGuide() {
+  SoundFX.softGearTick();
+  mailForceHelp = !mailForceHelp;
+  const btn = document.getElementById('mail-help-toggle');
+  if (btn) btn.classList.toggle('active', mailForceHelp);
+
+  const stepGuides = {
+    idle: '① 轻触左侧黄色出票机出票',
+    dispensing: '正在出票…',
+    ready_to_tear: '② 按住小票跟着光点往下拉撕断',
+    torn_on_desk: '③ 点击左下角小票查看指定邮票',
+    parked_left: '④ 轻触中间牛皮纸袋打开袋口',
+    bag_opened: '⑤ 按住纸袋跟着光点往下塞入小票',
+    ticket_slipped_in: '⑥ 轻触纸袋闭合袋口',
+    bag_closed_ready_stamp: `⑦ 在右侧绿色盒子选「${state.requiredStamp ? state.requiredStamp.name : '对应邮票'}」贴上`,
+    stamped_ready_tape: '⑧ 按住封口跟着光点横向抹平胶带寄出'
+  };
+  const shortGuides = {
+    idle: '轻触出票机',
+    dispensing: '出票中',
+    ready_to_tear: '下拉撕票',
+    torn_on_desk: '查看小票',
+    parked_left: '打开纸袋',
+    bag_opened: '推入袋中',
+    ticket_slipped_in: '闭合纸袋',
+    bag_closed_ready_stamp: `贴「${state.requiredStamp ? state.requiredStamp.short : ''}」票`,
+    stamped_ready_tape: '抹平胶带'
+  };
+  setMailHint(shortGuides[state.mailStep] || '', stepGuides[state.mailStep] || '');
+}
+
 function getMatDelta(startClientX, startClientY, curClientX, curClientY) {
   const isRotated = window.innerWidth < 600 && window.innerHeight > window.innerWidth;
   if (isRotated) {
@@ -759,26 +808,24 @@ function resetMailWorkbench() {
   state.currentMailItem = pool[state.mailIdx % pool.length];
   state.requiredStamp = STAMP_CATALOG[Math.floor(Math.random() * STAMP_CATALOG.length)];
 
-  document.getElementById('mail-step-banner').textContent = '① 点击右上金色出票机出票';
+  setMailHint('轻触出票机', '① 轻触左侧黄色出票机出票');
   document.getElementById('dispenser-anim-img').src = DISPENSE_AUTO_FRAMES[0];
   document.getElementById('tear-gesture-bar').style.display = 'none';
   document.getElementById('tear-gesture-fill').style.width = '0%';
 
   document.getElementById('desk-folded-ticket').style.display = 'none';
   document.getElementById('ticket-inspect-modal').classList.remove('open');
-
-  document.getElementById('left-tray-placeholder').style.display = 'block';
   document.getElementById('parked-ticket-mini').style.display = 'none';
-  document.getElementById('left-tray-slot').classList.remove('active-glow');
 
   const bagBody = document.getElementById('paper-bag-body');
   bagBody.classList.remove('shipped-out');
   document.getElementById('paper-bag-img').src = './assets/bag_closed.png';
-  document.getElementById('bag-state-caption').textContent = '闭合纸袋 · 轻触打开';
 
   document.getElementById('applied-stamp-on-bag').style.display = 'none';
   document.getElementById('bag-tape-overlay').style.display = 'none';
-  document.getElementById('bag-gesture-guide').style.display = 'none';
+  const bagGuide = document.getElementById('bag-gesture-guide');
+  bagGuide.style.display = 'none';
+  bagGuide.classList.remove('horizontal-mode');
   document.getElementById('bag-gesture-fill').style.width = '0%';
 
   const stampsGrid = document.getElementById('stamps-grid');
@@ -790,22 +837,17 @@ function resetMailWorkbench() {
 }
 
 function handleDispenseTicket() {
-  if (state.mailStep !== 'idle') {
-    if (state.mailStep === 'ready_to_tear') {
-      showToast('按住小票往下拉，把它扯断撕下来哦');
-    }
-    return;
-  }
+  if (state.mailStep !== 'idle') return;
 
   SoundFX.thermalPrinterRoll();
   state.mailStep = 'dispensing';
   const dispenserImg = document.getElementById('dispenser-anim-img');
 
-  playFrameSequence(dispenserImg, DISPENSE_AUTO_FRAMES, 90, () => {
+  playFrameSequence(dispenserImg, DISPENSE_AUTO_FRAMES, 85, () => {
     state.mailStep = 'ready_to_tear';
     state.lastTearFrame = 0;
-    document.getElementById('tear-gesture-bar').style.display = 'block';
-    document.getElementById('mail-step-banner').textContent = '② 按住吐出的小票往下拉，亲手撕下小票！';
+    document.getElementById('tear-gesture-bar').style.display = 'flex';
+    setMailHint('下拉撕票', '② 按住小票跟着光点往下拉撕断');
   });
 }
 
@@ -826,7 +868,7 @@ function handleDispenseTicket() {
     if (!active || state.mailStep !== 'ready_to_tear') return;
     const pt = e.touches ? e.touches[0] : e;
     const { dy } = getMatDelta(startX, startY, pt.clientX, pt.clientY);
-    const progress = Math.max(0, Math.min(1, dy / 95));
+    const progress = Math.max(0, Math.min(1, dy / 90));
     document.getElementById('tear-gesture-fill').style.width = (progress * 100) + '%';
 
     const frameIdx = Math.min(TEAR_SCRUB_FRAMES.length - 1, Math.floor(progress * TEAR_SCRUB_FRAMES.length));
@@ -866,7 +908,7 @@ function finishTearingTicket() {
   document.getElementById('tear-gesture-bar').style.display = 'none';
   document.getElementById('dispenser-anim-img').src = DISPENSE_AUTO_FRAMES[0];
   document.getElementById('desk-folded-ticket').style.display = 'flex';
-  document.getElementById('mail-step-banner').textContent = '③ 点击桌上的小票，展开看内容和邮票要求';
+  setMailHint('查看小票', '③ 点击左下角小票查看内容与指定邮票');
 }
 
 function handleOpenTicketModal() {
@@ -878,7 +920,6 @@ function handleOpenTicketModal() {
   document.getElementById('inspect-req-stamp-name').textContent = state.requiredStamp.name;
 
   document.getElementById('ticket-inspect-modal').classList.add('open');
-  document.getElementById('mail-step-banner').textContent = '④ 记好指定邮票，点击底部将小票放入左边空位';
 }
 
 function closeTicketModal() {
@@ -892,23 +933,17 @@ function moveTicketToLeftTray() {
 
   closeTicketModal();
   document.getElementById('desk-folded-ticket').style.display = 'none';
-  document.getElementById('left-tray-slot').classList.add('active-glow');
 
-  document.getElementById('left-tray-placeholder').style.display = 'none';
   const parked = document.getElementById('parked-ticket-mini');
   parked.style.display = 'flex';
-  document.getElementById('parked-word').textContent = state.currentMailItem.en;
-  document.getElementById('parked-req').textContent = `指定：${state.requiredStamp.short}`;
-  document.getElementById('parked-action-hint').textContent = '点中间打开纸袋';
+  document.getElementById('parked-req').textContent = state.requiredStamp.short;
 
-  document.getElementById('mail-step-banner').textContent = '⑤ 轻触中间的闭合纸袋，打开袋口';
+  setMailHint('打开纸袋', '④ 轻触中间牛皮纸袋打开袋口');
 }
 
 function handleLeftTrayTap() {
   if (state.mailStep === 'parked_left') {
-    showToast('先轻触中间的牛皮纸袋把袋口打开哦');
-  } else if (state.mailStep === 'bag_opened') {
-    showToast('在中间敞口纸袋上按住手指往下推，亲手把票塞进去吧！');
+    showToast('先轻触中间牛皮纸袋打开袋口');
   }
 }
 
@@ -921,15 +956,11 @@ function handleCenterBagClick() {
     state.lastSlipFrame = 0;
     bagImg.src = SLIP_IN_FRAMES[0];
 
-    document.getElementById('left-tray-slot').classList.remove('active-glow');
-    document.getElementById('parked-action-hint').textContent = '去中间往下推入袋';
-
     const guide = document.getElementById('bag-gesture-guide');
-    guide.style.display = 'block';
-    document.getElementById('bag-gesture-text').textContent = '↓ 按住纸袋往下推，亲手塞入小票';
+    guide.classList.remove('horizontal-mode');
+    guide.style.display = 'flex';
     document.getElementById('bag-gesture-fill').style.width = '0%';
-    document.getElementById('bag-state-caption').textContent = '敞口纸袋 · 按住往下塞入小票';
-    document.getElementById('mail-step-banner').textContent = '⑥ 在中间纸袋上按住手指往下推，亲手把票塞进袋里';
+    setMailHint('推入袋中', '⑤ 按住纸袋跟着光点往下推，把小票塞入袋中');
     return;
   }
 
@@ -937,13 +968,8 @@ function handleCenterBagClick() {
     SoundFX.envelopeCrease();
     state.mailStep = 'bag_closed_ready_stamp';
     bagImg.src = './assets/bag_closed.png';
-    document.getElementById('bag-state-caption').textContent = '纸袋已闭合 · 去右下选邮票贴上';
-    document.getElementById('mail-step-banner').textContent = `⑦ 在右下绿色托盘选「${state.requiredStamp.name}」贴上`;
+    setMailHint(`贴「${state.requiredStamp.short}」票`, `⑦ 在右侧绿色盒子选「${state.requiredStamp.name}」贴上`);
     return;
-  }
-
-  if (state.mailStep === 'idle' || state.mailStep === 'ready_to_tear' || state.mailStep === 'torn_on_desk') {
-    showToast('先完成出票撕票并放入左边空位哦');
   }
 }
 
@@ -966,12 +992,11 @@ function handleCenterBagClick() {
     const { dx, dy } = getMatDelta(startX, startY, pt.clientX, pt.clientY);
 
     if (state.mailStep === 'bag_opened') {
-      const progress = Math.max(0, Math.min(1, dy / 95));
+      const progress = Math.max(0, Math.min(1, dy / 90));
       document.getElementById('bag-gesture-fill').style.width = (progress * 100) + '%';
 
       if (progress > 0.1) {
         document.getElementById('parked-ticket-mini').style.display = 'none';
-        document.getElementById('left-tray-placeholder').style.display = 'block';
       }
 
       const frameIdx = Math.min(SLIP_IN_FRAMES.length - 1, Math.floor(progress * SLIP_IN_FRAMES.length));
@@ -989,7 +1014,7 @@ function handleCenterBagClick() {
     }
 
     if (state.mailStep === 'stamped_ready_tape') {
-      const progress = Math.max(0, Math.min(1, Math.abs(dx) / 95));
+      const progress = Math.max(0, Math.min(1, Math.abs(dx) / 90));
       document.getElementById('bag-gesture-fill').style.width = (progress * 100) + '%';
       document.getElementById('bag-tape-overlay').style.display = 'block';
 
@@ -1014,7 +1039,6 @@ function handleCenterBagClick() {
       state.lastSlipFrame = 0;
       document.getElementById('paper-bag-img').src = SLIP_IN_FRAMES[0];
       document.getElementById('bag-gesture-fill').style.width = '0%';
-      document.getElementById('left-tray-placeholder').style.display = 'none';
       document.getElementById('parked-ticket-mini').style.display = 'flex';
     } else if (state.mailStep === 'stamped_ready_tape') {
       state.lastTapeFrame = -1;
@@ -1036,23 +1060,18 @@ function finishSlippingInBag() {
   state.mailStep = 'ticket_slipped_in';
   document.getElementById('bag-gesture-guide').style.display = 'none';
   document.getElementById('paper-bag-img').src = SLIP_IN_FRAMES[SLIP_IN_FRAMES.length - 1];
-  document.getElementById('bag-state-caption').textContent = '小票已入袋 · 轻触纸袋闭合';
-  document.getElementById('mail-step-banner').textContent = '⑦ 再轻触一下中间的纸袋，把它闭合起来';
+  setMailHint('闭合纸袋', '⑥ 再轻触一次中间纸袋，闭合袋口');
 }
 
 function handleSelectStamp(stampId) {
   if (state.mailStep !== 'bag_closed_ready_stamp') {
-    if (state.mailStep === 'ticket_slipped_in') {
-      showToast('先轻触一下中间的纸袋把它闭合，再贴邮票哦');
-    } else {
-      showToast('先把小票装进纸袋并闭合后，再来贴邮票哦');
-    }
+    showToast('先闭合纸袋再贴邮票');
     return;
   }
 
   if (stampId !== state.requiredStamp.id) {
     SoundFX.mechKeySwitch(false);
-    showToast(`❌ 小票要求贴「${state.requiredStamp.name}」，再看看绿色盒子里的图案哦`);
+    showToast(`需贴「${state.requiredStamp.name}」`);
     return;
   }
 
@@ -1066,11 +1085,10 @@ function handleSelectStamp(stampId) {
   applied.style.display = 'block';
 
   const guide = document.getElementById('bag-gesture-guide');
-  guide.style.display = 'block';
-  document.getElementById('bag-gesture-text').textContent = '↔ 按住封口横向抹平胶带';
+  guide.classList.add('horizontal-mode');
+  guide.style.display = 'flex';
   document.getElementById('bag-gesture-fill').style.width = '0%';
-  document.getElementById('bag-state-caption').textContent = '已贴邮票 · 横向滑动贴胶带封口！';
-  document.getElementById('mail-step-banner').textContent = '⑧ 最后在纸袋封口处按住手指横向滑动，抹平胶带寄出！';
+  setMailHint('抹平胶带', '⑧ 按住封口跟着光点横向滑动，抹平胶带寄出');
 }
 
 function finishTapingAndShip() {
@@ -1078,7 +1096,14 @@ function finishTapingAndShip() {
   state.mailStep = 'shipping';
   document.getElementById('bag-gesture-guide').style.display = 'none';
   document.getElementById('bag-tape-img').src = TAPE_FRAMES[TAPE_FRAMES.length - 1];
-  document.getElementById('bag-state-caption').textContent = '封口完成 · 正在寄出！';
+  setMailHint('已寄出', '封口完成，正在寄出！');
+
+  // 首次完整寄出后，自动关闭教学文字模式（后续仅显示极简半透明微字 + 动画光点）
+  localStorage.setItem(MAIL_TUTORIAL_KEY, '1');
+  mailTutorialMode = false;
+  mailForceHelp = false;
+  const helpBtn = document.getElementById('mail-help-toggle');
+  if (helpBtn) helpBtn.classList.remove('active');
 
   const bagBody = document.getElementById('paper-bag-body');
   bagBody.classList.add('shipped-out');
