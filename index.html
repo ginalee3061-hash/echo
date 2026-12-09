@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>LAUNDRY CLUB · 暖光洗衣店</title>
+  <title>LAUNDRY CLUB · 深夜洗衣店</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -15,41 +15,23 @@
   <div id="growth-milestone-banner" class="growth-milestone-banner">
     <div class="growth-badge-icon">🌱</div>
     <div class="growth-text-col">
-      <div class="growth-title">悄悄变强了！对比几天前的你：</div>
-      <div id="growth-detail-text" class="growth-detail">回复客人的反应速度提升了！</div>
+      <div class="growth-title">悄悄变熟了！对比前几天：</div>
+      <div id="growth-detail-text" class="growth-detail">后台打字记录的流畅度提升了！</div>
     </div>
     <button class="growth-close-btn" onclick="dismissGrowthBanner()">✓</button>
   </div>
 
-  <!-- ==================== 0. 故事背景序幕 ==================== -->
-  <section id="screen-story-intro" class="screen landscape-stage story-prologue-bg">
-    <div class="story-card-panel">
-      <div class="story-tag">LAUNDRY CLUB · 街角自助洗衣店</div>
-      <h1 class="hand-font story-heading">「说错不扣真钱，开口就是赚到。」</h1>
-      <div class="story-paragraphs hand-font">
-        <p>这家店的老板年轻时也曾独自在异国漂泊、人生地不熟，因此开店后专门收留留学生兼职。</p>
-        <p>老板的初衷从来不是榨干店员，而是想给你一个安全、温暖的角落——陪你在真实的洗衣店日常里敢于开口、慢慢练熟。</p>
-        <p style="color:#B85D19; font-weight:700;">今天，你是刚系上围裙的新店员。准备好了吗？</p>
-      </div>
-      <div class="story-actions">
-        <button class="sketch-btn primary-warm" style="padding:9px 22px;" onclick="SoundFX.parchmentRustle(); goToScreen('screen-lang-init', 'anim-paper-unfold')">
-          系上围裙，选择学习语言 →
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 1. 目标语言与入职 ==================== -->
+  <!-- ==================== 1. 极简入职选语言（无强制故事线） ==================== -->
   <section id="screen-lang-init" class="screen landscape-stage grid-paper-bg">
     <div class="onboard-landscape-wrap">
       <div class="onboard-left-col">
-        <div class="hand-font" style="font-size: 11px; color: var(--ink-pencil);">NEW STAFF ONBOARDING</div>
-        <h2 class="hand-font" style="font-size: 20px; margin-top: 4px; line-height: 1.3;">选择你在这家店<br>想要练习的语言</h2>
+        <div class="hand-font" style="font-size: 11px; color: var(--ink-pencil);">LAUNDRY CLUB · PROPRIETOR</div>
+        <h2 class="hand-font" style="font-size: 20px; margin-top: 4px; line-height: 1.35;">推开深夜洗衣店的门<br>选择你的常用工作语言</h2>
         <div style="margin-top: 10px;">
-          <input id="habit-anchor-input" class="habit-input-line" type="text" placeholder="兼职时间锚点（如：晚饭后）" />
+          <input id="habit-anchor-input" class="habit-input-line" type="text" placeholder="营业时间锚点（如：晚饭后 / 睡前）" />
         </div>
         <button class="sketch-btn primary-warm" style="margin-top: 14px; width: 100%;" onclick="completeStaffOnboarding()">
-          签字入职，走进洗衣店 →
+          系上围裙，开始营业 →
         </button>
       </div>
 
@@ -57,7 +39,7 @@
         <div class="lang-option-btn selected" onclick="chooseTargetLang('en', this)">
           <div>
             <div class="lang-title">English · 英语街区店</div>
-            <div class="lang-sub">洗衣房日常、邻里寒暄、生活口语</div>
+            <div class="lang-sub">衣物口袋便签、日常随笔与跟读</div>
           </div>
           <span class="check-mark" style="font-size:16px;">✓</span>
         </div>
@@ -65,7 +47,7 @@
         <div class="lang-option-btn" onclick="chooseTargetLang('ja', this)">
           <div>
             <div class="lang-title">日本語 · 日语商店街店</div>
-            <div class="lang-sub">细致服务用语、便利日常表达</div>
+            <div class="lang-sub">纸条短句、日常情景与跟读</div>
           </div>
           <span class="check-mark" style="font-size:16px;"></span>
         </div>
@@ -73,7 +55,7 @@
         <div class="lang-option-btn" onclick="chooseTargetLang('ko', this)">
           <div>
             <div class="lang-title">한국어 · 韩语社区店</div>
-            <div class="lang-sub">亲切日常问候、生活高频短句</div>
+            <div class="lang-sub">生活口语碎片、情景对话与跟读</div>
           </div>
           <span class="check-mark" style="font-size:16px;"></span>
         </div>
@@ -81,133 +63,127 @@
     </div>
   </section>
 
-  <!-- ==================== 2. 首页 1：前台 2D 空间营业小游戏 ==================== -->
+  <!-- ==================== 2. 首页 1：前台深夜营业厅（近景跟随镜头 + 双机自由洗 + 掉落皱纸） ==================== -->
   <section id="screen-front-desk" class="screen landscape-stage">
     <div class="front-game-world">
-      <!-- 顶部极简状态栏 -->
+      <!-- 顶部极简胶囊状态栏 -->
       <div class="front-hud">
         <div class="desk-hud-group">
           <button class="sketch-btn small" style="background:rgba(255,253,249,0.94);" onclick="SoundFX.bistroChairSlide(); returnToBackOfficeFromFront()">
-            🚪 回后台办公室
+            🚪 后台办公室
           </button>
-          <div class="desk-pill" style="cursor:default;">流水：<b id="shift-revenue-num" style="color:#C85A17;">¥100</b></div>
+          <div class="desk-pill" id="shift-progress-pill" style="cursor:default;">🌙 01:30 · 今晚 0/3 篮</div>
           <div class="desk-pill" style="cursor:default;">🪙 <b id="desk-coin-count">0</b></div>
+          <button id="btn-put-down-cloth" class="sketch-btn small primary-warm" style="display:none;" onclick="putHoldingClothOnTable()">
+            ⬇ 暂放整理台
+          </button>
         </div>
 
-        <div id="front-action-guide" class="front-guide-pill">点击右上角「🛎️ 接待客户」开始营业</div>
+        <div id="front-action-guide" class="front-guide-pill">门口送来了待洗衣物，点衣篮抱起吧</div>
 
         <div class="desk-hud-group">
-          <button id="btn-start-shift" class="sketch-btn small primary-warm" onclick="SoundFX.porcelainClink(); startCustomerShift()">
-            🛎️ 接待客户
-          </button>
+          <button class="sketch-btn small" style="background:#FFFDF9;" onclick="openVocabBoardModal()">📋 词库板</button>
           <div class="desk-pill" id="desk-lang-badge" onclick="document.getElementById('settings-modal').classList.add('open')">⚙️</div>
         </div>
       </div>
 
-      <!-- 2D 洗衣店室内空间地图（上方洗衣机区 / 中间自由地面 / 下方前台接待柜台） -->
+      <!-- 近景跟随镜头舞台（压低地平线 + 暖光吊灯 + 跟随角色平滑平移缩放） -->
       <div id="laundry-room-map" class="laundry-room-map" onclick="handleRoomFloorClick(event)">
-        <!-- 地板木纹网格装饰 -->
-        <div class="room-floor-tiles"></div>
+        <div id="camera-follow-stage" class="camera-follow-stage">
+          <div class="night-window-blinds"></div>
+          <div class="night-ceiling-lamp"><div class="lamp-cord"></div><div class="lamp-hood"></div></div>
+          <div class="room-floor-tiles"></div>
 
-        <!-- 区域 1：左上 1号洗衣机（去渍/标准） -->
-        <div id="washer-node-0" class="room-station washer-station" style="left: 14%; top: 14%;" onclick="event.stopPropagation(); commandPlayerMoveTo('washer0')">
-          <div class="station-header">
-            <span>1号机 · 去渍/标准</span>
-            <span id="w-led-0" class="s-led"></span>
+          <!-- 左上：1号复古洗衣机（不限分类，空闲即可投入） -->
+          <div id="washer-node-0" class="room-station washer-station" style="left: 24%; top: 24%;" onclick="event.stopPropagation(); commandPlayerMoveTo('washer0')">
+            <div class="washer-art-box">
+              <img id="w-img-0" src="./assets/washer_idle.jpg" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" alt="洗衣机" />
+              <div class="station-drum fallback-drum" style="display:none;">🫧</div>
+            </div>
+            <div class="station-bar"><div id="w-prog-0" class="station-bar-fill"></div></div>
+            <div class="station-sub" id="w-txt-0">空闲</div>
           </div>
-          <div class="station-drum" id="w-drum-0">🫧</div>
-          <div class="station-bar"><div id="w-prog-0" class="station-bar-fill"></div></div>
-          <div class="station-sub" id="w-txt-0">空闲</div>
-        </div>
 
-        <!-- 区域 2：中上 2号洗衣机（精洗/加急） -->
-        <div id="washer-node-1" class="room-station washer-station" style="left: 44%; top: 14%;" onclick="event.stopPropagation(); commandPlayerMoveTo('washer1')">
-          <div class="station-header">
-            <span>2号机 · 精洗/加急</span>
-            <span id="w-led-1" class="s-led"></span>
+          <!-- 右上：2号复古洗衣机（不限分类，空闲即可投入） -->
+          <div id="washer-node-1" class="room-station washer-station" style="left: 58%; top: 24%;" onclick="event.stopPropagation(); commandPlayerMoveTo('washer1')">
+            <div class="washer-art-box">
+              <img id="w-img-1" src="./assets/washer_idle.jpg" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" alt="洗衣机" />
+              <div class="station-drum fallback-drum" style="display:none;">🫧</div>
+            </div>
+            <div class="station-bar"><div id="w-prog-1" class="station-bar-fill"></div></div>
+            <div class="station-sub" id="w-txt-1">空闲</div>
           </div>
-          <div class="station-drum" id="w-drum-1">🧺</div>
-          <div class="station-bar"><div id="w-prog-1" class="station-bar-fill"></div></div>
-          <div class="station-sub" id="w-txt-1">空闲</div>
-        </div>
 
-        <!-- 区域 3：右上 打包台 / 休息区 -->
-        <div class="room-station decor-station" style="right: 8%; top: 16%;" onclick="event.stopPropagation(); commandPlayerMoveTo('rest')">
-          <div style="font-size:20px;">🪴</div>
-          <div class="station-sub">休息角</div>
-        </div>
-
-        <!-- 区域 4：下方 前台接待柜台 -->
-        <div id="counter-node" class="room-station counter-station" style="left: 24%; bottom: 10%;" onclick="event.stopPropagation(); commandPlayerMoveTo('counter')">
-          <div class="counter-wood-top">
-            <span>🛎️ 前台接待柜台（点击走过来与客人沟通 / 交还衣物）</span>
+          <!-- 左下：门口自动送衣篮 -->
+          <div id="door-basket-node" class="door-basket-station" style="left: 13%; top: 73%; display:none;" onclick="event.stopPropagation(); commandPlayerMoveTo('basket')">
+            <span class="basket-count-tag" id="basket-num-tag">🧺 1/3</span>
+            <img src="./assets/cloth_dirty_01.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" alt="待洗卫衣" />
+            <span style="display:none; font-size:28px;">👕</span>
           </div>
-          <!-- 柜台上的待处理衣物篮 -->
-          <div id="counter-garments-bar" class="counter-garments-bar"></div>
-        </div>
 
-        <!-- 可移动的玩家店员角色（带手持衣物状态显示） -->
-        <div id="player-staff-actor" class="room-actor player-actor" style="left: 48%; top: 54%;">
-          <div id="player-holding-badge" class="holding-item-bubble" style="display:none;">👕</div>
-          <div class="actor-body-circle">🧑🏻‍🍳</div>
-          <div class="actor-shadow"></div>
-          <div class="actor-name-tag">我（店员）</div>
-        </div>
+          <!-- 中央：近景木质整理台（支持暂放、抖开、折叠两下完成本单） -->
+          <div id="counter-node" class="room-station counter-station" style="left: 49%; top: 71%; transform: translate(-50%, -50%);" onclick="event.stopPropagation(); commandPlayerMoveTo('counter')">
+            <img id="table-cloth-art" src="./assets/cloth_clean_01.png" style="display:none;" onerror="this.style.display='none';" alt="台面衣物" />
+            <div id="counter-status-label" class="counter-wood-top">整理台（空）</div>
+          </div>
 
-        <!-- 跑动进店的客人角色（带头顶气泡） -->
-        <div id="customer-guest-actor" class="room-actor customer-actor" style="left: 88%; top: 72%; opacity: 0;">
-          <div id="customer-speech-callout" class="customer-head-bubble" style="display:none;">💬 有事找你！点柜台过来</div>
-          <div id="customer-emoji-face" class="actor-body-circle customer-skin">🧑🏽‍🎨</div>
-          <div class="actor-shadow"></div>
-          <div id="customer-actor-label" class="actor-name-tag">客人</div>
+          <!-- 洗/叠衣物时从口袋掉落的【逼真皱巴巴纸团】 -->
+          <div id="dropped-scrap-node" class="dropped-scrap-actor" style="left: 36%; top: 64%; display:none;" onclick="event.stopPropagation(); openCrumpledScrapModal()">
+            <svg viewBox="0 0 64 56" width="46" height="40">
+              <polygon points="6,12 22,4 44,8 58,18 52,44 34,52 12,46 4,28" fill="#EFE4CC" stroke="#3D3126" stroke-width="3" stroke-linejoin="round"/>
+              <polyline points="22,4 28,24 12,46" fill="none" stroke="#9E8C74" stroke-width="1.8"/>
+              <polyline points="44,8 28,24 52,44" fill="none" stroke="#9E8C74" stroke-width="1.8"/>
+              <line x1="18" y1="17" x2="35" y2="15" stroke="#5C4D3E" stroke-width="2" stroke-linecap="round"/>
+              <line x1="22" y1="33" x2="41" y2="30" stroke="#5C4D3E" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <!-- 近景放大店员角色（优先显示手绘 staff_idle/run/hold，缺图自动回退卡通头像） -->
+          <div id="player-staff-actor" class="room-actor player-actor" style="left: 49%; top: 64%;">
+            <div id="player-holding-badge" class="holding-item-bubble" style="display:none;">
+              <img id="holding-cloth-thumb" src="./assets/cloth_clean_01.png" onerror="this.style.display='none';" alt="" />
+              <span id="holding-cloth-text">净卫衣</span>
+            </div>
+            <img id="player-staff-sprite" class="staff-art-sprite" src="./assets/staff_idle.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" alt="店员" />
+            <div class="actor-body-circle fallback-avatar" style="display:none;">🧑🏻‍🍳</div>
+            <div class="actor-shadow"></div>
+          </div>
         </div>
       </div>
 
-      <!-- 突发对话交互浮窗（只有店员走到前台柜台才会弹出） -->
-      <div id="sudden-chat-modal" class="front-dialog-overlay" style="display:none;">
-        <div class="sudden-chat-card">
-          <div class="chat-card-header">
-            <span id="chat-customer-title">💬 客人正在柜台前问你：</span>
-            <button class="peek-note-btn" id="btn-peek-note" onclick="peekChatHintNote()">👀 偷看小纸条(1次)</button>
-          </div>
-          <div id="customer-opening-line" class="customer-speech-en"></div>
-          <div id="customer-opening-zh" class="customer-speech-zh">（先回忆意思，卡壳可点右上角偷看小纸条）</div>
-          <div id="chat-recall-choices" class="chat-recall-choices"></div>
-        </div>
-      </div>
-
-      <!-- 本轮营业手绘结算单 -->
+      <!-- 本轮营业手绘结算单（带慢慢展开/折回动画，直接跳转后台打字机写日记） -->
       <div id="shift-settlement-modal" class="center-modal-overlay">
-        <div class="modal-paper-card receipt-settlement-card">
+        <div id="receipt-settlement-card" class="modal-paper-card receipt-settlement-card folded-paper-state">
           <div class="settlement-header">
-            <div style="font-size:10.5px; color:var(--ink-secondary); letter-spacing:1px;">LAUNDRY CLUB · SHIFT RECEIPT</div>
-            <h3 class="hand-font" style="font-size:19px; margin-top:2px;">本轮营业结算单</h3>
+            <div style="font-size:10.5px; color:var(--ink-secondary); letter-spacing:1px;">LAUNDRY CLUB · 03:00 AM CLOSED</div>
+            <h3 class="hand-font" style="font-size:19px; margin-top:2px;">深夜值班结算单</h3>
           </div>
           <div class="settlement-stats-grid">
             <div class="stat-box">
-              <span>本轮净营业额</span>
-              <b id="settle-net-revenue" style="color:#C85A17; font-size:20px;">¥190</b>
+              <span>完成衣物护理</span>
+              <b style="color:#C85A17; font-size:18px;">3 / 3 篮</b>
             </div>
             <div class="stat-box">
-              <span>本轮激活词句</span>
-              <b id="settle-activated-count" style="color:#2E7D4F; font-size:20px;">3 条</b>
+              <span>捡到口袋纸条</span>
+              <b id="settle-activated-count" style="color:#2E7D4F; font-size:18px;">0 张</b>
             </div>
           </div>
+          <div id="settle-collected-words" class="settle-words-wrap"></div>
           <div id="settle-boss-note" class="settlement-boss-comment hand-font"></div>
           <div style="display:flex; gap:10px; margin-top:12px;">
-            <button class="sketch-btn small" style="flex:1;" onclick="closeSettlementAndGoOffice()">🚪 回办公室打卡</button>
-            <button class="sketch-btn small primary-warm" style="flex:1;" onclick="closeSettlementAndNextShift()">🛎️ 再接下一轮</button>
+            <button class="sketch-btn small primary-warm" style="flex:1;" onclick="closeSettlementAndGoTypewriter()">⌨️ 去后台写工作日记</button>
+            <button class="sketch-btn small" style="flex:1;" onclick="closeSettlementAndNextShift()">🌙 开启下一晚</button>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== 3. 首页 2：后台办公室（独立精准热区，彻底不重叠） ==================== -->
+  <!-- ==================== 3. 首页 2：后台办公室（保留三联滑动与独立热区） ==================== -->
   <section id="screen-back-office" class="screen landscape-stage">
     <div class="office-hud">
       <button class="office-glass-pill" onclick="SoundFX.bistroChairSlide(); goToScreen('screen-front-desk', 'anim-cafe-pan')">
-        🛎️ 去前台营业
+        🛎️ 回前台营业厅
       </button>
 
       <div class="office-zone-tabs">
@@ -216,9 +192,9 @@
         <button id="zone-tab-2" class="zone-tab-btn" onclick="switchOfficeZone(2)">☎️ 右区 · 电话墙</button>
       </div>
 
-      <div class="office-glass-pill" style="cursor:default;">
-        <span>👈 左右滑动切换区域 👉</span>
-      </div>
+      <button class="office-glass-pill" onclick="openVocabBoardModal()">
+        📋 词库板 (<span id="office-scrap-badge">0</span>张纸条)
+      </button>
     </div>
 
     <div id="office-panoramic-viewport" class="office-panoramic-viewport">
@@ -228,36 +204,34 @@
         <div class="office-zone-panel" id="office-zone-left">
           <img class="zone-bg-layer" src="./assets/左区bg.png" alt="左区背景" />
           <img class="zone-overlay-sprite glow-pulse-hint" src="./assets/左区日历.png" alt="左区日历" />
-          <!-- 独立精准热区：只覆盖日历区域 -->
           <div class="precise-hotspot" style="left: 12%; top: 10%; width: 56%; height: 62%;" onclick="openMagnetCalendarStage()">
             <div class="floating-zone-tag" style="bottom: 10%; left: 18%;">✨ 轻触日历 · 吸附磁扣</div>
           </div>
         </div>
 
-        <!-- 【中区：左侧邮件热区 + 右侧打字机热区（完全分离，互不遮挡）】 -->
+        <!-- 【中区：左侧邮件热区 + 右侧打字机日记热区】 -->
         <div class="office-zone-panel" id="office-zone-center">
           <img class="zone-bg-layer" src="./assets/中区bg.png" alt="中区背景" />
           <img class="zone-overlay-sprite glow-pulse-hint" src="./assets/中区邮件.png" alt="中区邮件" />
           <img class="zone-overlay-sprite glow-pulse-hint" src="./assets/中区打字机.png" alt="中区打字机" />
 
-          <!-- 独立热区 A：左下桌面的牛皮纸邮件袋（只进入寄邮件游戏） -->
+          <!-- 独立热区 A：左下桌面的牛皮纸邮件袋 -->
           <div class="precise-hotspot" style="left: 10%; top: 44%; width: 34%; height: 42%;" onclick="SoundFX.matDropThud(); startMailGame()">
             <div class="floating-zone-tag" style="top: 12%; left: 12%;">✉️ 寄邮件打包</div>
           </div>
 
-          <!-- 独立热区 B：右侧桌面的打字机（只进入竖屏打字练习） -->
+          <!-- 独立热区 B：右侧桌面的打字机（延续前台废纸 + 写值班所见日记） -->
           <div class="precise-hotspot" style="right: 8%; top: 22%; width: 42%; height: 58%;" onclick="SoundFX.mechKeySwitch(true); openVerticalTypewriter()">
-            <div class="floating-zone-tag" style="top: 8%; right: 12%;">⌨️ 后台打字热身</div>
+            <div class="floating-zone-tag" style="top: 8%; right: 12%;">⌨️ 打字机 · 记工作见闻</div>
           </div>
         </div>
 
-        <!-- 【右区：左下座机热区 + 右上宣言板热区（完全分离，互不混在一起）】 -->
+        <!-- 【右区：左下座机热区 + 右上宣言板热区】 -->
         <div class="office-zone-panel" id="office-zone-right">
           <img class="zone-bg-layer" src="./assets/右区bg.png" alt="右区背景" />
           <img class="zone-overlay-sprite glow-pulse-hint" src="./assets/右区宣言.png" alt="右区宣言" />
           <img class="zone-overlay-sprite glow-pulse-hint" src="./assets/右区电话.png" alt="右区电话" />
 
-          <!-- 独立热区 A：左下桌面复古电话座机 -->
           <div class="precise-hotspot" style="left: 22%; top: 36%; width: 36%; height: 48%;" onclick="openPhoneMessageSheet()">
             <div id="boss-phone-ring-bubble" class="phone-call-bubble-stack ringing" style="top: -12%; left: 4%;">
               <div class="bubble-ghost-back"></div>
@@ -266,7 +240,6 @@
             <div class="floating-zone-tag" style="bottom: 6%; left: 10%;">☎️ 接听老板内线</div>
           </div>
 
-          <!-- 独立热区 B：右上墙面本店宣言相框 -->
           <div class="precise-hotspot" style="right: 10%; top: 8%; width: 28%; height: 44%;" onclick="openManifestoBoard()">
             <div class="floating-zone-tag" style="bottom: 6%; right: 6%;">📜 编辑本店宣言</div>
           </div>
@@ -337,29 +310,46 @@
     </div>
   </section>
 
-  <!-- ==================== 4. 中区打字机专属竖屏界面（放大清晰版 + 旋转摆正） ==================== -->
+  <!-- ==================== 4. 中区打字机专属竖屏界面（延续前台捡回的废纸 + 写值班所见日记） ==================== -->
   <section id="screen-typing" class="screen portrait-forced-screen">
     <div class="portrait-typing-shell">
       <div class="typing-top-bar">
         <button class="sketch-btn small" onclick="SoundFX.softReturnWood(); blurTypingInput(); enterBackOffice(1)">← 返回办公桌</button>
-        <span class="hand-font" style="font-size:13px; color:var(--ink-secondary);">后台打字热身</span>
-        <span id="typing-progress-num" style="font-family:'Courier Prime',monospace; font-size:12px; font-weight:700;">0/0</span>
+        <div class="typing-mode-tabs">
+          <button id="tab-mode-diary" class="mode-pill-btn active" onclick="switchTypewriterMode('diary')">📝 值班日记</button>
+          <button id="tab-mode-drill" class="mode-pill-btn" onclick="switchTypewriterMode('drill')">⌨️ 词句跟打</button>
+        </div>
+        <span id="typing-progress-num" style="font-family:'Courier Prime',monospace; font-size:12px; font-weight:700;">日记</span>
       </div>
 
-      <div class="category-wheel-section">
-        <div class="wheel-caption">滑动选择词汇库分类（可随时多练几张）</div>
+      <!-- 延续前台：从衣服口袋捡回来的皱纸条横滑栏（点击可引用进日记） -->
+      <div id="office-scraps-strip" class="office-scraps-strip">
+        <div class="wheel-caption">📄 前台衣服里捡到的皱纸条（轻点引用进今日日记）</div>
+        <div id="office-scraps-list" class="vocab-category-wheel"></div>
+      </div>
+
+      <!-- 词句跟打分类栏（切换到词句跟打模式时显示） -->
+      <div id="drill-cat-section" class="category-wheel-section" style="display:none;">
+        <div class="wheel-caption">滑动选择词汇库分类</div>
         <div id="vocab-category-wheel" class="vocab-category-wheel"></div>
       </div>
 
-      <!-- 放大后的打字机舞台 -->
-      <div class="typewriter-stage-box" onclick="focusTypingInput()">
+      <!-- 放大后的打字机舞台（保持 rotate(90deg) 摆正横版素材） -->
+      <div class="typewriter-stage-box" onclick="focusCurrentTypeInput()">
         <img id="typewriter-visual-img" class="typewriter-main-art" src="./assets/type.png" alt="复古打字机" />
-        <div id="typewriter-paper-overlay" class="typewriter-paper-overlay">
+
+        <!-- 模式 A：值班所见日记纸张（自由输入今天工作看到什么 + 用上捡到的词） -->
+        <div id="typewriter-diary-overlay" class="typewriter-paper-overlay diary-mode-paper">
+          <div class="paper-category-stamp">✦ 深夜值班观察日记 · 记录今天在店里看到什么</div>
+          <textarea id="work-diary-textarea" class="work-diary-textarea" placeholder="把今天在洗衣店看到的画面、或者试着用上面皱纸条里的词造句写在这里..."></textarea>
+          <div class="printing-ribbon-bar"><div class="printing-head-slug"></div></div>
+        </div>
+
+        <!-- 模式 B：词句跟打练习纸张 -->
+        <div id="typewriter-paper-overlay" class="typewriter-paper-overlay" style="display:none;">
           <div class="paper-category-stamp" id="paper-cat-badge">✦ 全部词句</div>
           <div id="lcd-render-area" class="paper-typed-lines"></div>
-          <div class="printing-ribbon-bar">
-            <div class="printing-head-slug"></div>
-          </div>
+          <div class="printing-ribbon-bar"><div class="printing-head-slug"></div></div>
           <div id="typing-zh-hint" class="paper-zh-translation">面料是第一位的</div>
         </div>
       </div>
@@ -368,12 +358,12 @@
 
       <div class="typing-bottom-controls">
         <button class="sketch-btn small" onclick="triggerTearPaperAnimation()">📄 撕下换一张纸</button>
-        <button class="sketch-btn small primary-warm" onclick="SoundFX.mechKeySwitch(true); focusTypingInput()">⌨️ 呼出键盘敲击</button>
+        <button id="btn-save-diary" class="sketch-btn small primary-warm" onclick="saveWorkDiaryEntry()">🖨️ 保存日记并生成包裹单</button>
       </div>
     </div>
   </section>
 
-  <!-- ==================== 5. 寄邮件手工桌面（独立邮件游戏，绝不跳打字机） ==================== -->
+  <!-- ==================== 5. 寄邮件手工桌面（保留完整出票撕票装袋流程） ==================== -->
   <section id="screen-unbox" class="screen landscape-stage">
     <div id="landscape-desk-mat" class="landscape-desk-mat">
       <div class="mat-top-hud">
@@ -454,7 +444,54 @@
     </div>
   </section>
 
-  <!-- ==================== 6. 撒花大庆祝弹窗 & 设置 ==================== -->
+  <!-- ==================== 6. 前台掉落的【逼真皱巴巴纸条】3D 折展 + 语音朗读与录音 ==================== -->
+  <div id="crumpled-paper-modal" class="center-modal-overlay">
+    <div id="crumpled-sheet-card" class="crumpled-sheet-paper folded-paper-state">
+      <div class="crumpled-header">
+        <span id="scrap-origin-label">📄 从衣兜滑落的皱纸条</span>
+        <span>折痕笔记</span>
+      </div>
+      <div id="scrap-main-sentence" class="crumpled-main-line"></div>
+      <div id="scrap-sub-context" class="crumpled-sub-line"></div>
+      <div id="scrap-words-row" class="crumpled-words-row"></div>
+
+      <div class="voice-shadowing-box">
+        <div class="voice-btn-row">
+          <button id="btn-play-tts" class="sketch-btn small" style="flex:1;" onclick="speakScrapSentence()">🔊 听句子发音</button>
+          <button id="btn-rec-shadow" class="sketch-btn small" style="flex:1;" onclick="toggleScrapShadowRecord()">🎙️ 跟读录音</button>
+        </div>
+        <button id="btn-play-user-rec" class="sketch-btn small primary-warm" style="width:100%; display:none; margin-top:6px;" onclick="playUserShadowRecording()">
+          ▶️ 播放我的跟读录音
+        </button>
+      </div>
+
+      <button class="sketch-btn small primary-warm" style="width:100%;" onclick="foldAndKeepScrapPaper()">
+        沿折痕折好，收进口袋
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 7. 自由词库与情景库写字板（随时增删改） ==================== -->
+  <div id="vocab-board-modal" class="center-modal-overlay" onclick="if(event.target===this) closeVocabBoardModal()">
+    <div class="modal-paper-card vocab-clipboard-card">
+      <div class="clipboard-metal-clip"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+        <span class="hand-font" style="font-size:16px; font-weight:700;">📋 我的自由词库与情景板</span>
+        <button class="sketch-btn small" onclick="closeVocabBoardModal()">✕</button>
+      </div>
+      <div id="vocab-board-list" class="vocab-board-list"></div>
+      <div class="vocab-add-grid">
+        <input id="vb-input-sentence" class="habit-input-line" type="text" placeholder="目标语句子（支持英/日/韩自动朗读）" style="grid-column: span 2;" />
+        <input id="vb-input-context" class="habit-input-line" type="text" placeholder="情景备注（如：咖啡店闲聊）" />
+        <input id="vb-input-words" class="habit-input-line" type="text" placeholder="关键词（逗号分隔）" />
+        <button class="sketch-btn small primary-warm" style="grid-column: span 2; margin-top:4px;" onclick="addCustomVocabItem()">
+          + 塞进口袋词库（洗衣服时会随机掉出）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. 撒花大庆祝弹窗 & 设置 ==================== -->
   <div id="celebration-modal" class="center-modal-overlay">
     <div id="confetti-layer" class="confetti-layer"></div>
     <div class="modal-paper-card" style="text-align:center;">
@@ -464,23 +501,20 @@
       </div>
       <div id="celebrate-typewriter" class="typewriter-text"></div>
       <div style="display:flex; gap:10px; margin-top:10px;">
-        <button class="sketch-btn small primary-warm" style="width:100%;" onclick="document.getElementById('celebration-modal').classList.remove('open')">收下老板的鼓励 ✓</button>
+        <button class="sketch-btn small primary-warm" style="width:100%;" onclick="document.getElementById('celebration-modal').classList.remove('open')">收下鼓励 ✓</button>
       </div>
     </div>
   </div>
 
   <div id="settings-modal" class="center-modal-overlay" onclick="if(event.target===this) this.classList.remove('open')">
     <div class="modal-paper-card">
-      <div class="hand-font" style="font-size:17px; font-weight:700; margin-bottom:6px;">洗衣店语言与故事设置</div>
+      <div class="hand-font" style="font-size:17px; font-weight:700; margin-bottom:6px;">洗衣店语言设置</div>
       <div class="lang-switch-row">
         <div id="set-lang-en" class="lang-chip-btn active" onclick="switchLangInSettings('en')">英语</div>
         <div id="set-lang-ja" class="lang-chip-btn" onclick="switchLangInSettings('ja')">日语</div>
         <div id="set-lang-ko" class="lang-chip-btn" onclick="switchLangInSettings('ko')">韩语</div>
       </div>
-      <div style="margin-top:10px; padding-top:8px; border-top:1px dashed #CCC;">
-        <button class="sketch-btn small" style="width:100%;" onclick="document.getElementById('settings-modal').classList.remove('open'); goToScreen('screen-story-intro', 'anim-paper-unfold')">📖 重温洗衣店开场故事</button>
-      </div>
-      <button class="sketch-btn small primary-warm" style="width:100%; margin-top:8px;" onclick="document.getElementById('settings-modal').classList.remove('open')">完成</button>
+      <button class="sketch-btn small primary-warm" style="width:100%; margin-top:10px;" onclick="document.getElementById('settings-modal').classList.remove('open')">完成</button>
     </div>
   </div>
 
