@@ -1,11 +1,8 @@
-const STORAGE_KEY = 'laundry_club_save_v7';
+const STORAGE_KEY = 'laundry_club_save_v8';
 
 function getTodayStr() {
   const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 // 寄邮件英文资产路径（与你的 assets/ 文件夹完全一致）
@@ -22,7 +19,6 @@ const SLIP_IN_FRAMES = ['./assets/bag_open.png', './assets/slip_in_01.png', './a
 const TAPE_FRAMES = ['./assets/tape01.png', './assets/tape02.png', './assets/tape03.png'];
 const TYPEWRITER_TEAR_FRAMES = ['./assets/type2.png', './assets/type3.png', './assets/type5.png', './assets/type6.png', './assets/typemachine.png', './assets/type.png'];
 
-// 情景卡片库（用于前台突发主动回忆对话，优先抽取 mastery 最低的未激活卡片）
 const SCENARIO_CARDS = [
   {
     id: 'sc_1',
@@ -71,7 +67,6 @@ const SCENARIO_CARDS = [
   }
 ];
 
-// 打字机分类词汇库
 const TYPING_CATEGORIES = [
   {
     id: 'all',
@@ -105,6 +100,14 @@ const TYPING_CATEGORIES = [
   }
 ];
 
+// 2D 空间站位坐标（百分比）
+const ROOM_POSITIONS = {
+  counter: { left: 48, top: 68 },
+  washer0: { left: 22, top: 44 },
+  washer1: { left: 52, top: 44 },
+  rest: { left: 82, top: 36 }
+};
+
 const state = {
   hasOnboarded: false,
   habitAnchor: '',
@@ -117,9 +120,13 @@ const state = {
     chatReactionSecHistory: [],
     totalOrdersServed: 0
   },
+  // 2D 前台空间移动与营业状态
+  playerPos: { left: 48, top: 54 },
+  holdingItem: null, // null | { type: 'dirty', garmentId } | { type: 'clean', garmentId }
   shiftActive: false,
   shiftRevenue: 100,
   shiftActivatedWords: 0,
+  chatPendingAtCounter: false,
   currentScenario: null,
   chatPromptShownAt: 0,
   peekUsedThisRound: false,
@@ -189,39 +196,24 @@ function loadProgressAndBoot() {
 function evaluateAndShowSilentGrowth() {
   const cpms = state.silentMetrics.typingCpmHistory;
   const reacts = state.silentMetrics.chatReactionSecHistory;
-  let improvementMsg = '';
-
+  let msg = '';
   if (reacts.length >= 4) {
-    const earlierAvg = (reacts[0] + reacts[1]) / 2;
-    const recentAvg = (reacts[reacts.length - 1] + reacts[reacts.length - 2]) / 2;
-    const diff = earlierAvg - recentAvg;
-    if (diff >= 0.8) {
-      improvementMsg = `对比前几天，你回应客人突发对话的反应快了 ${diff.toFixed(1)} 秒！`;
-    }
+    const diff = ((reacts[0] + reacts[1]) / 2) - ((reacts[reacts.length - 1] + reacts[reacts.length - 2]) / 2);
+    if (diff >= 0.8) msg = `对比前几天，你回应客人突发对话的反应快了 ${diff.toFixed(1)} 秒！`;
   }
-
-  if (!improvementMsg && cpms.length >= 4) {
-    const earlierCpm = (cpms[0] + cpms[1]) / 2;
-    const recentCpm = (cpms[cpms.length - 1] + cpms[cpms.length - 2]) / 2;
-    const pct = Math.round(((recentCpm - earlierCpm) / Math.max(1, earlierCpm)) * 100);
-    if (pct >= 8) {
-      improvementMsg = `对比前几周，你在后台打字机的敲击流畅度提升了 ${pct}%！`;
-    }
+  if (!msg && cpms.length >= 4) {
+    const earlier = (cpms[0] + cpms[1]) / 2;
+    const recent = (cpms[cpms.length - 1] + cpms[cpms.length - 2]) / 2;
+    const pct = Math.round(((recent - earlier) / Math.max(1, earlier)) * 100);
+    if (pct >= 8) msg = `对比前几周，你在后台打字机的敲击流畅度提升了 ${pct}%！`;
   }
-
-  if (improvementMsg) {
-    const banner = document.getElementById('growth-milestone-banner');
-    const detail = document.getElementById('growth-detail-text');
-    if (banner && detail) {
-      detail.textContent = improvementMsg;
-      setTimeout(() => banner.classList.add('show'), 700);
-    }
+  if (msg) {
+    document.getElementById('growth-detail-text').textContent = msg;
+    setTimeout(() => document.getElementById('growth-milestone-banner').classList.add('show'), 700);
   }
 }
 
-function dismissGrowthBanner() {
-  document.getElementById('growth-milestone-banner').classList.remove('show');
-}
+function dismissGrowthBanner() { document.getElementById('growth-milestone-banner').classList.remove('show'); }
 
 function updateCoinUI() {
   const dCoin = document.getElementById('desk-coin-count');
@@ -239,9 +231,7 @@ function getStageDelta(startClientX, startClientY, curClientX, curClientY) {
 }
 
 function goToScreen(id, animClass = 'anim-paper-unfold') {
-  document.querySelectorAll('.screen').forEach(s => {
-    s.classList.remove('active', 'anim-paper-unfold', 'anim-cafe-pan', 'anim-mat-open');
-  });
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active', 'anim-paper-unfold', 'anim-cafe-pan', 'anim-mat-open'));
   const target = document.getElementById(id);
   if (target) {
     target.classList.add('active');
@@ -257,21 +247,17 @@ function showToast(msg) {
   void t.offsetWidth;
   t.classList.add('show');
   clearTimeout(t._timer);
-  t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-// ==================== 故事序幕与入职 ====================
+// ==================== 故事与入职 ====================
 function chooseTargetLang(lang, el) {
   SoundFX.softGearTick();
   state.targetLang = lang;
-  document.querySelectorAll('.lang-option-btn').forEach(b => {
-    b.classList.remove('selected');
-    b.querySelector('.check-mark').textContent = '';
-  });
+  document.querySelectorAll('.lang-option-btn').forEach(b => { b.classList.remove('selected'); b.querySelector('.check-mark').textContent = ''; });
   el.classList.add('selected');
   el.querySelector('.check-mark').textContent = '✓';
 }
-
 function switchLangInSettings(lang) {
   SoundFX.softGearTick();
   state.targetLang = lang;
@@ -279,7 +265,6 @@ function switchLangInSettings(lang) {
   saveProgress();
   showToast('🌐 语言偏好已更新');
 }
-
 function completeStaffOnboarding() {
   SoundFX.brassWaxSeal();
   const anchor = document.getElementById('habit-anchor-input').value.trim();
@@ -290,16 +275,82 @@ function completeStaffOnboarding() {
   showToast('🎉 欢迎入职！点击右上角「🛎️ 接待客户」开始第一轮营业');
 }
 
-// ==================== 前台营业台：动态顾客跑动 + 突发情景聊天 + 双洗衣机调度 ====================
-function updateShiftRevenueUI() {
-  state.shiftRevenue = Math.max(0, state.shiftRevenue);
-  const el = document.getElementById('shift-revenue-num');
-  if (el) el.textContent = `¥${state.shiftRevenue}`;
+// ==================== 前台 2D 空间人物移动与客户服务逻辑 ====================
+function setFrontGuideText(txt) {
+  const el = document.getElementById('front-action-guide');
+  if (el) el.textContent = txt;
+}
+
+function updatePlayerHoldingUI() {
+  const badge = document.getElementById('player-holding-badge');
+  if (!badge) return;
+  if (!state.holdingItem) {
+    badge.style.display = 'none';
+  } else if (state.holdingItem.type === 'dirty') {
+    const g = state.garmentOrders.find(x => x.id === state.holdingItem.garmentId);
+    badge.style.display = 'block';
+    badge.textContent = `👕 ${g ? g.label : '待洗衣物'}`;
+  } else if (state.holdingItem.type === 'clean') {
+    badge.style.display = 'block';
+    badge.textContent = `✨ 洗净衣物(点柜台交还)`;
+  }
+}
+
+function movePlayerActorTo(leftPct, topPct, onArrived) {
+  const actor = document.getElementById('player-staff-actor');
+  if (!actor) return;
+  actor.classList.add('walking');
+  actor.style.left = `${leftPct}%`;
+  actor.style.top = `${topPct}%`;
+  state.playerPos = { left: leftPct, top: topPct };
+
+  clearTimeout(actor._walkTimer);
+  actor._walkTimer = setTimeout(() => {
+    actor.classList.remove('walking');
+    if (onArrived) onArrived();
+  }, 540);
+}
+
+// 点击地面任意空白处也可以走过去
+function handleRoomFloorClick(e) {
+  const map = document.getElementById('laundry-room-map');
+  if (!map) return;
+  const r = map.getBoundingClientRect();
+  const isPortrait = window.innerHeight > window.innerWidth;
+  let relX, relY;
+  if (isPortrait) {
+    relX = ((e.clientY - r.top) / r.height) * 100;
+    relY = ((r.right - e.clientX) / r.width) * 100;
+  } else {
+    relX = ((e.clientX - r.left) / r.width) * 100;
+    relY = ((e.clientY - r.top) / r.height) * 100;
+  }
+  const clampedX = Math.max(12, Math.min(88, relX));
+  const clampedY = Math.max(32, Math.min(78, relY));
+  movePlayerActorTo(clampedX, clampedY);
+}
+
+// 点击工位：先跑过去，到达后再执行对应交互
+function commandPlayerMoveTo(stationKey) {
+  const pos = ROOM_POSITIONS[stationKey];
+  if (!pos) return;
+  SoundFX.softGearTick();
+  movePlayerActorTo(pos.left, pos.top, () => {
+    if (stationKey === 'counter') {
+      handleArrivedAtCounter();
+    } else if (stationKey === 'washer0') {
+      handleArrivedAtWasher(0);
+    } else if (stationKey === 'washer1') {
+      handleArrivedAtWasher(1);
+    } else if (stationKey === 'rest') {
+      showToast('🪴 在休息角喘口气，随时点柜台或洗衣机继续');
+    }
+  });
 }
 
 function startCustomerShift() {
   if (state.shiftActive) {
-    showToast('当前客人还在店里哦，先处理完眼前的对话与衣物吧');
+    showToast('当前客人还在店里哦，先点击柜台或洗衣机处理本轮订单');
     return;
   }
 
@@ -315,38 +366,105 @@ function startCustomerShift() {
   state.shiftActive = true;
   state.shiftRevenue = 100;
   state.shiftActivatedWords = 0;
-  state.peekUsedThisRound = false;
-  updateShiftRevenueUI();
+  state.holdingItem = null;
+  updatePlayerHoldingUI();
+  document.getElementById('shift-revenue-num').textContent = '¥100';
 
   const sorted = [...state.scenarios].sort((a, b) => (a.activated === b.activated ? a.mastery - b.mastery : a.activated ? 1 : -1));
   const picked = sorted[0];
   state.currentScenario = picked;
-
-  const actor = document.getElementById('walking-customer-sprite');
-  actor.classList.remove('arrived');
-  document.getElementById('customer-emoji').textContent = picked.customerEmoji;
-  document.getElementById('customer-name-tag').textContent = `${picked.customerName} 走了过来…`;
-  document.getElementById('sudden-chat-card').style.display = 'none';
+  state.chatPendingAtCounter = true;
+  state.peekUsedThisRound = false;
 
   state.garmentOrders = [
-    { id: 'g1', label: '去渍/标准', machineTarget: 0, wordEn: 'pre-treat the stain', status: 'pending' },
-    { id: 'g2', label: '精洗/加急', machineTarget: 1, wordEn: 'delicate cycle', status: 'pending' }
+    { id: 'g1', label: '去渍/标准', machineTarget: 0, wordEn: 'pre-treat the stain', status: 'counter' },
+    { id: 'g2', label: '精洗/加急', machineTarget: 1, wordEn: 'delicate cycle', status: 'counter' }
   ];
-  renderGarmentOrders();
+  renderCounterGarments();
+
+  // 客人从右侧门口跑向前台柜台前
+  const guest = document.getElementById('customer-guest-actor');
+  document.getElementById('customer-emoji-face').textContent = picked.customerEmoji;
+  document.getElementById('customer-actor-label').textContent = picked.customerName;
+  document.getElementById('customer-speech-callout').style.display = 'none';
+  guest.style.left = '88%';
+  guest.style.top = '74%';
+  guest.style.opacity = '1';
+  guest.classList.add('walking');
+
+  setFrontGuideText('客人正跑向柜台…');
+  setTimeout(() => {
+    guest.style.left = '66%';
+    guest.style.top = '74%';
+  }, 60);
 
   setTimeout(() => {
+    guest.classList.remove('walking');
     SoundFX.pagerChirp();
-    actor.classList.add('arrived');
-    document.getElementById('customer-name-tag').textContent = `${picked.customerName} 正在和你搭话`;
-    triggerSuddenCustomerChat(picked);
-  }, 550);
+    document.getElementById('customer-speech-callout').style.display = 'block';
+    setFrontGuideText('👉 点击下方「前台接待柜台」，跑过去看看客人有什么要求');
+  }, 680);
 }
 
-function triggerSuddenCustomerChat(scenario) {
-  const card = document.getElementById('sudden-chat-card');
-  card.style.display = 'flex';
-  state.chatPromptShownAt = Date.now();
+function renderCounterGarments() {
+  const bar = document.getElementById('counter-garments-bar');
+  if (!bar) return;
+  const atCounter = state.garmentOrders.filter(g => g.status === 'counter');
+  if (atCounter.length === 0) {
+    bar.innerHTML = `<span style="font-size:10px; color:#6E5436;">柜台暂无待洗衣物</span>`;
+    return;
+  }
+  bar.innerHTML = atCounter.map(g => {
+    const isPicked = state.holdingItem && state.holdingItem.garmentId === g.id;
+    return `<div class="garment-chip ${isPicked ? 'active-pick' : ''}">👕 ${g.label}（${g.wordEn}）</div>`;
+  }).join('');
+}
 
+function handleArrivedAtCounter() {
+  if (!state.shiftActive) {
+    showToast('点击右上角「🛎️ 接待客户」迎接下一位客人');
+    return;
+  }
+
+  // 1. 如果手上拿着洗干净的衣物，交还给客人！
+  if (state.holdingItem && state.holdingItem.type === 'clean') {
+    SoundFX.brassCoinChime();
+    const g = state.garmentOrders.find(x => x.id === state.holdingItem.garmentId);
+    if (g) g.status = 'returned';
+    state.holdingItem = null;
+    updatePlayerHoldingUI();
+    state.shiftRevenue += 30;
+    state.shiftActivatedWords += 1;
+    document.getElementById('shift-revenue-num').textContent = `¥${state.shiftRevenue}`;
+    showToast('✨ 已将洗净衣物交还客人！营业额 +¥30');
+    checkShiftCompletion();
+    return;
+  }
+
+  // 2. 如果客人有突发对话还没聊，弹出对话窗口
+  if (state.chatPendingAtCounter && state.currentScenario) {
+    document.getElementById('customer-speech-callout').style.display = 'none';
+    openSuddenChatDialog(state.currentScenario);
+    return;
+  }
+
+  // 3. 拿起柜台上的一件待洗衣物去送进洗衣机
+  const nextDirty = state.garmentOrders.find(g => g.status === 'counter');
+  if (nextDirty && !state.holdingItem) {
+    SoundFX.parchmentRustle();
+    state.holdingItem = { type: 'dirty', garmentId: nextDirty.id };
+    updatePlayerHoldingUI();
+    renderCounterGarments();
+    const targetMachineName = nextDirty.machineTarget === 0 ? '1号机（去渍/标准）' : '2号机（精洗/加急）';
+    setFrontGuideText(`已拿起「${nextDirty.label}」，请点击上方【${targetMachineName}】走过去放进去`);
+  } else if (state.holdingItem && state.holdingItem.type === 'dirty') {
+    showToast('你手里已经拿着待洗衣物啦，快点击上方对应洗衣机放进去吧');
+  }
+}
+
+function openSuddenChatDialog(scenario) {
+  state.chatPromptShownAt = Date.now();
+  document.getElementById('chat-customer-title').textContent = `💬 ${scenario.customerName} 问你：`;
   document.getElementById('customer-opening-line').textContent = scenario.promptEn;
   document.getElementById('customer-opening-zh').textContent = '（主动回忆回应，卡壳可偷看一次小纸条）';
   const peekBtn = document.getElementById('btn-peek-note');
@@ -357,6 +475,7 @@ function triggerSuddenCustomerChat(scenario) {
   document.getElementById('chat-recall-choices').innerHTML = shuffled.map(opt => `
     <button class="recall-opt-btn" onclick="submitCustomerChatChoice('${opt.replace(/'/g, "\\'")}')">${opt}</button>
   `).join('');
+  document.getElementById('sudden-chat-modal').style.display = 'flex';
 }
 
 function peekChatHintNote() {
@@ -381,221 +500,139 @@ function submitCustomerChatChoice(chosenText) {
     SoundFX.brassCoinChime();
     state.shiftRevenue += 50;
     state.shiftActivatedWords += 1;
-    if (targetObj) {
-      targetObj.activated = true;
-      targetObj.mastery += 1;
-    }
-    showToast('💬 回答自然流畅！本轮营业额 +¥50，情景卡已激活');
+    if (targetObj) { targetObj.activated = true; targetObj.mastery += 1; }
+    showToast('💬 回答顺畅！营业额 +¥50，情景卡已激活');
   } else {
     SoundFX.mechKeySwitch(false);
     state.shiftRevenue = Math.max(0, state.shiftRevenue - 20);
-    showToast('😅 这句没接上，本轮营业额 -¥20（卡片保留下次再遇）');
+    showToast('😅 这句没接上，营业额 -¥20（下次再遇）');
   }
 
-  updateShiftRevenueUI();
+  state.chatPendingAtCounter = false;
+  document.getElementById('shift-revenue-num').textContent = `¥${state.shiftRevenue}`;
+  document.getElementById('sudden-chat-modal').style.display = 'none';
   saveProgress();
-  document.getElementById('sudden-chat-card').style.display = 'none';
-  document.getElementById('customer-name-tag').textContent = `${state.currentScenario.customerName} 正在等待衣物洗好`;
-  checkShiftCompletion();
+
+  // 自动拿起第一件衣物并提示走去洗衣机
+  handleArrivedAtCounter();
 }
 
-function renderGarmentOrders() {
-  const row = document.getElementById('order-garments-row');
-  const pendingList = state.garmentOrders.filter(g => g.status === 'pending');
-
-  if (!state.shiftActive) {
-    row.innerHTML = `<div class="empty-shift-tip">点击右上角「🛎️ 接待客户」开始本轮营业</div>`;
-    return;
-  }
-
-  if (pendingList.length === 0) {
-    row.innerHTML = `<div class="empty-shift-tip">衣物已全部放入洗衣机，留意绿灯及时取出！</div>`;
-    return;
-  }
-
-  row.innerHTML = pendingList.map(g => `
-    <div class="garment-tag-item" id="garment-${g.id}" data-gid="${g.id}">
-      <span class="g-badge">${g.label}</span>
-      <div class="g-word">${g.wordEn}</div>
-    </div>
-  `).join('');
-
-  pendingList.forEach(g => bindGarmentDrag(g.id));
-}
-
-function bindGarmentDrag(gid) {
-  const el = document.getElementById('garment-' + gid);
-  if (!el) return;
-  let startX = 0, startY = 0, dragging = false;
-
-  function onStart(e) {
-    dragging = true;
-    const pt = e.touches ? e.touches[0] : e;
-    startX = pt.clientX;
-    startY = pt.clientY;
-    el.style.zIndex = '60';
-  }
-
-  function onMove(e) {
-    if (!dragging) return;
-    const pt = e.touches ? e.touches[0] : e;
-    const { dx, dy } = getStageDelta(startX, startY, pt.clientX, pt.clientY);
-    el.style.transform = `translate(${dx}px, ${dy}px)`;
-
-    [0, 1].forEach(mIdx => {
-      const mEl = document.getElementById('washer-unit-' + mIdx);
-      const r = mEl.getBoundingClientRect();
-      const gR = el.getBoundingClientRect();
-      const cx = gR.left + gR.width / 2;
-      const cy = gR.top + gR.height / 2;
-      mEl.classList.toggle('drag-over', cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom);
-    });
-  }
-
-  function onEnd() {
-    if (!dragging) return;
-    dragging = false;
-    el.style.zIndex = '';
-
-    let droppedMachine = -1;
-    [0, 1].forEach(mIdx => {
-      const mEl = document.getElementById('washer-unit-' + mIdx);
-      mEl.classList.remove('drag-over');
-      const r = mEl.getBoundingClientRect();
-      const gR = el.getBoundingClientRect();
-      const cx = gR.left + gR.width / 2;
-      const cy = gR.top + gR.height / 2;
-      if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) droppedMachine = mIdx;
-    });
-
-    el.style.transform = 'translate(0px, 0px)';
-    if (droppedMachine !== -1) {
-      handleDropGarmentIntoWasher(gid, droppedMachine);
-    }
-  }
-
-  el.addEventListener('touchstart', onStart, { passive: true });
-  window.addEventListener('touchmove', onMove, { passive: true });
-  window.addEventListener('touchend', onEnd);
-  el.addEventListener('mousedown', onStart);
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onEnd);
-}
-
-function handleDropGarmentIntoWasher(gid, machineIdx) {
-  const garment = state.garmentOrders.find(g => g.id === gid);
+function handleArrivedAtWasher(machineIdx) {
   const washer = state.washers[machineIdx];
-  if (!garment || !washer) return;
 
-  if (washer.status !== 'idle') {
-    showToast(`${machineIdx + 1}号机正在运作中，请稍候或放另一台`);
-    return;
-  }
+  // 1. 如果机器亮绿灯洗好了，空手就能取出！
+  if (washer.status === 'ready') {
+    if (state.holdingItem) {
+      showToast('先把手里的衣物放好再来取洗净的衣服哦');
+      return;
+    }
+    clearTimeout(washer.timeoutTimer);
+    SoundFX.porcelainClink();
+    state.holdingItem = { type: 'clean', garmentId: washer.garmentId };
+    updatePlayerHoldingUI();
 
-  if (garment.machineTarget !== machineIdx) {
-    SoundFX.mechKeySwitch(false);
-    state.shiftRevenue = Math.max(0, state.shiftRevenue - 10);
-    updateShiftRevenueUI();
-    showToast(`⚠️ 标签不匹配！放错洗衣机扣 ¥10（请看清标签需求）`);
-    return;
-  }
-
-  SoundFX.thermalPrinterRoll();
-  garment.status = 'washing';
-  washer.status = 'running';
-  washer.progress = 0;
-  washer.garmentId = gid;
-  renderGarmentOrders();
-  renderWasherUI(machineIdx);
-
-  washer.timer = setInterval(() => {
-    washer.progress += 20;
+    washer.status = 'idle';
+    washer.progress = 0;
+    washer.garmentId = null;
     renderWasherUI(machineIdx);
-    if (washer.progress >= 100) {
-      clearInterval(washer.timer);
-      washer.status = 'ready';
-      renderWasherUI(machineIdx);
-      SoundFX.porcelainClink();
-      showToast(`🟢 ${machineIdx + 1}号机亮绿灯啦！快点击取出交还客人`);
 
-      washer.timeoutTimer = setTimeout(() => {
-        if (washer.status === 'ready') {
-          state.shiftRevenue = Math.max(0, state.shiftRevenue - 10);
-          updateShiftRevenueUI();
-          showToast(`⏰ ${machineIdx + 1}号机取出超时，营业额 -¥10`);
-        }
-      }, 9000);
+    setFrontGuideText('✨ 已取出洗净衣物！请点击下方「前台接待柜台」走过去交还客人');
+    return;
+  }
+
+  // 2. 如果手里拿着脏衣物，放进空闲洗衣机
+  if (state.holdingItem && state.holdingItem.type === 'dirty') {
+    const garment = state.garmentOrders.find(g => g.id === state.holdingItem.garmentId);
+    if (!garment) return;
+
+    if (washer.status !== 'idle') {
+      showToast(`${machineIdx + 1}号机正在运作中，请稍候`);
+      return;
     }
-  }, 650);
-}
+    if (garment.machineTarget !== machineIdx) {
+      SoundFX.mechKeySwitch(false);
+      state.shiftRevenue = Math.max(0, state.shiftRevenue - 10);
+      document.getElementById('shift-revenue-num').textContent = `¥${state.shiftRevenue}`;
+      showToast(`⚠️ 放错机器啦！这件是「${garment.label}」，营业额 -¥10`);
+      return;
+    }
 
-function handleWasherTap(machineIdx) {
-  const washer = state.washers[machineIdx];
-  if (washer.status !== 'ready') return;
+    SoundFX.thermalPrinterRoll();
+    garment.status = 'washing';
+    state.holdingItem = null;
+    updatePlayerHoldingUI();
+    renderCounterGarments();
 
-  clearTimeout(washer.timeoutTimer);
-  SoundFX.brassCoinChime();
+    washer.status = 'running';
+    washer.progress = 0;
+    washer.garmentId = garment.id;
+    renderWasherUI(machineIdx);
 
-  const garment = state.garmentOrders.find(g => g.id === washer.garmentId);
-  if (garment) garment.status = 'done';
+    const hasMoreDirty = state.garmentOrders.some(g => g.status === 'counter');
+    setFrontGuideText(hasMoreDirty ? '柜台还有一件衣物，点击柜台回去拿吧' : '洗衣机运作中，亮绿灯后点击机器取出');
 
-  washer.status = 'idle';
-  washer.progress = 0;
-  washer.garmentId = null;
-  renderWasherUI(machineIdx);
+    washer.timer = setInterval(() => {
+      washer.progress += 25;
+      renderWasherUI(machineIdx);
+      if (washer.progress >= 100) {
+        clearInterval(washer.timer);
+        washer.status = 'ready';
+        renderWasherUI(machineIdx);
+        SoundFX.porcelainClink();
+        setFrontGuideText(`🟢 ${machineIdx + 1}号机洗好啦！点击它走过去取出衣物`);
 
-  state.shiftRevenue += 30;
-  state.shiftActivatedWords += 1;
-  updateShiftRevenueUI();
-  showToast('✨ 按时取出并交还客人！营业额 +¥30');
-  checkShiftCompletion();
+        washer.timeoutTimer = setTimeout(() => {
+          if (washer.status === 'ready') {
+            state.shiftRevenue = Math.max(0, state.shiftRevenue - 10);
+            document.getElementById('shift-revenue-num').textContent = `¥${state.shiftRevenue}`;
+            showToast(`⏰ ${machineIdx + 1}号机超时未取，营业额 -¥10`);
+          }
+        }, 10000);
+      }
+    }, 650);
+  } else {
+    showToast('先去下方前台柜台拿起待洗衣物吧');
+  }
 }
 
 function renderWasherUI(idx) {
   const w = state.washers[idx];
-  const card = document.getElementById('washer-unit-' + idx);
-  const prog = document.getElementById('washer-prog-' + idx);
-  const txt = document.getElementById('washer-status-' + idx);
+  const card = document.getElementById('washer-node-' + idx);
+  const prog = document.getElementById('w-prog-' + idx);
+  const txt = document.getElementById('w-txt-' + idx);
   if (!card) return;
-
   card.classList.remove('idle', 'running', 'ready-green');
-  if (w.status === 'idle') {
-    card.classList.add('idle');
-    prog.style.width = '0%';
-    txt.textContent = '空闲 · 拖入衣物';
-  } else if (w.status === 'running') {
-    card.classList.add('running');
-    prog.style.width = `${w.progress}%`;
-    txt.textContent = `运作中 ${w.progress}%`;
-  } else if (w.status === 'ready') {
-    card.classList.add('ready-green');
-    prog.style.width = '100%';
-    txt.textContent = '🟢 绿灯！点击取出';
-  }
+  if (w.status === 'idle') { card.classList.add('idle'); prog.style.width = '0%'; txt.textContent = '空闲'; }
+  else if (w.status === 'running') { card.classList.add('running'); prog.style.width = `${w.progress}%`; txt.textContent = `洗涤中 ${w.progress}%`; }
+  else if (w.status === 'ready') { card.classList.add('ready-green'); prog.style.width = '100%'; txt.textContent = '🟢 绿灯！点我取出'; }
 }
 
 function checkShiftCompletion() {
-  const chatDone = document.getElementById('sudden-chat-card').style.display === 'none';
-  const allClothesDone = state.garmentOrders.length > 0 && state.garmentOrders.every(g => g.status === 'done');
-
-  if (state.shiftActive && chatDone && allClothesDone) {
+  const allReturned = state.garmentOrders.length > 0 && state.garmentOrders.every(g => g.status === 'returned');
+  if (state.shiftActive && !state.chatPendingAtCounter && allReturned) {
     state.shiftActive = false;
     state.coins += state.shiftRevenue;
     state.silentMetrics.totalOrdersServed += 1;
     updateCoinUI();
     saveProgress();
 
-    document.getElementById('walking-customer-sprite').classList.remove('arrived');
+    // 客人满意离开
+    const guest = document.getElementById('customer-guest-actor');
+    guest.classList.add('walking');
+    guest.style.left = '95%';
+    setTimeout(() => { guest.style.opacity = '0'; guest.classList.remove('walking'); }, 550);
+
+    setFrontGuideText('本轮客人已满意离开！');
     document.getElementById('settle-net-revenue').textContent = `¥${state.shiftRevenue}`;
     document.getElementById('settle-activated-count').textContent = `${state.shiftActivatedWords} 条`;
     document.getElementById('settle-boss-note').textContent = state.shiftRevenue >= 180
-      ? '“今天手脚真麻利，跟客人聊得也自然！回办公室把磁铁贴上日历吧。”'
+      ? '“跑前跑后真利索，跟客人聊得也自然！回办公室把磁扣吸上日历吧。”'
       : '“慢慢来不着急，敢开口就已经赚到了！回后台歇会儿吧。”';
 
     setTimeout(() => {
       SoundFX.musicBoxChime();
       document.getElementById('shift-settlement-modal').classList.add('open');
-    }, 450);
+    }, 500);
   }
 }
 
@@ -603,18 +640,17 @@ function closeSettlementAndGoOffice() {
   document.getElementById('shift-settlement-modal').classList.remove('open');
   returnToBackOfficeFromFront();
 }
-
 function closeSettlementAndNextShift() {
   document.getElementById('shift-settlement-modal').classList.remove('open');
   startCustomerShift();
 }
 
-// ==================== 后台办公室：左右滑动漫游 + 老板动态内线电话 + 自定义宣言 ====================
+// ==================== 后台办公室（左右漫游 + 独立热区） ====================
 function returnToBackOfficeFromFront() {
   enterBackOffice(1);
   const ringBubble = document.getElementById('boss-phone-ring-bubble');
   if (ringBubble) ringBubble.classList.add('ringing');
-  showToast('☎️ 办公室角落的老板内线电话正在震动亮灯…');
+  showToast('☎️ 右区老板内线电话正在震动亮灯…');
 }
 
 function enterBackOffice(zoneIdx = 1) {
@@ -637,46 +673,27 @@ function switchOfficeZone(zoneIdx) {
   const viewport = document.getElementById('office-panoramic-viewport');
   const track = document.getElementById('office-panoramic-track');
   if (!viewport || !track) return;
-
   let startX = 0, startY = 0, curDx = 0, dragging = false;
-  function onStart(e) {
-    if (document.querySelector('.office-sub-overlay.open')) return;
-    dragging = true;
-    const pt = e.touches ? e.touches[0] : e;
-    startX = pt.clientX;
-    startY = pt.clientY;
-    curDx = 0;
-    track.style.transition = 'none';
-  }
-  function onMove(e) {
+  viewport.addEventListener('touchstart', (e) => { if (!document.querySelector('.office-sub-overlay.open')) { dragging = true; startX = e.touches[0].clientX; startY = e.touches[0].clientY; curDx = 0; track.style.transition = 'none'; } }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
     if (!dragging) return;
-    const pt = e.touches ? e.touches[0] : e;
-    const { dx } = getStageDelta(startX, startY, pt.clientX, pt.clientY);
+    const { dx } = getStageDelta(startX, startY, e.touches[0].clientX, e.touches[0].clientY);
     curDx = dx;
     track.style.transform = `translateX(${-state.officeZone * 33.3333 + (dx / viewport.offsetWidth) * 33.3333}%)`;
-  }
-  function onEnd() {
+  }, { passive: true });
+  window.addEventListener('touchend', () => {
     if (!dragging) return;
     dragging = false;
-    track.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)';
+    track.style.transition = 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)';
     if (curDx < -55 && state.officeZone < 2) { SoundFX.folderTabSlide(); switchOfficeZone(state.officeZone + 1); }
     else if (curDx > 55 && state.officeZone > 0) { SoundFX.folderTabSlide(); switchOfficeZone(state.officeZone - 1); }
     else { switchOfficeZone(state.officeZone); }
-  }
-
-  viewport.addEventListener('touchstart', onStart, { passive: true });
-  window.addEventListener('touchmove', onMove, { passive: true });
-  window.addEventListener('touchend', onEnd);
-  viewport.addEventListener('mousedown', onStart);
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onEnd);
+  });
 })();
 
 function buildBossHotlineMessage() {
   const streak = state.checkInDates.length;
-  const todayStr = getTodayStr();
-  const checkedToday = state.checkInDates.includes(todayStr);
-
+  const checkedToday = state.checkInDates.includes(getTodayStr());
   if (streak === 0) {
     return {
       tag: 'BOSS HOTLINE · 新人欢迎留言',
@@ -702,45 +719,15 @@ function openPhoneMessageSheet() {
   SoundFX.pagerChirp();
   const ringBubble = document.getElementById('boss-phone-ring-bubble');
   if (ringBubble) ringBubble.classList.remove('ringing');
-
   const msg = buildBossHotlineMessage();
   document.getElementById('boss-call-status-tag').textContent = msg.tag;
   document.getElementById('boss-dynamic-quote').textContent = msg.quote;
   document.getElementById('boss-motto-reminder').textContent = msg.sub;
-
-  const overlay = document.getElementById('phone-msg-overlay');
-  const drawer = document.getElementById('phone-msg-sheet');
-  overlay.classList.add('open');
-  drawer.classList.add('expanded');
+  document.getElementById('phone-msg-overlay').classList.add('open');
 }
-
-function closePhoneMessageSheet() {
-  SoundFX.softReturnWood();
-  document.getElementById('phone-msg-overlay').classList.remove('open');
-}
-
-(function bindPhoneDrawerSwipe() {
-  const drawer = document.getElementById('phone-msg-sheet');
-  if (!drawer) return;
-  let startX = 0, startY = 0, tracking = false;
-  drawer.addEventListener('touchstart', (e) => { tracking = true; startX = e.touches[0].clientX; startY = e.touches[0].clientY; }, { passive: true });
-  drawer.addEventListener('touchend', (e) => {
-    if (!tracking) return;
-    tracking = false;
-    const { dy } = getStageDelta(startX, startY, e.changedTouches[0].clientX, e.changedTouches[0].clientY);
-    if (dy > 38) closePhoneMessageSheet();
-    else if (dy < -25) drawer.classList.add('expanded');
-  });
-})();
-
-function openManifestoBoard() {
-  SoundFX.parchmentRustle();
-  document.getElementById('custom-manifesto-input').value = state.customManifesto;
-  document.getElementById('manifesto-board-overlay').classList.add('open');
-}
-function closeManifestoBoard() {
-  document.getElementById('manifesto-board-overlay').classList.remove('open');
-}
+function closePhoneMessageSheet() { SoundFX.softReturnWood(); document.getElementById('phone-msg-overlay').classList.remove('open'); }
+function openManifestoBoard() { SoundFX.parchmentRustle(); document.getElementById('custom-manifesto-input').value = state.customManifesto; document.getElementById('manifesto-board-overlay').classList.add('open'); }
+function closeManifestoBoard() { document.getElementById('manifesto-board-overlay').classList.remove('open'); }
 function saveCustomManifesto() {
   const val = document.getElementById('custom-manifesto-input').value.trim();
   if (val) state.customManifesto = val;
@@ -749,23 +736,10 @@ function saveCustomManifesto() {
   showToast('📜 本店宣言已更新并挂上墙面');
 }
 
-// ==================== 左区：3D 立体圆圈磁扣日历打卡 ====================
-function openMagnetCalendarStage() {
-  SoundFX.folderTabSlide();
-  document.getElementById('magnet-calendar-overlay').classList.add('open');
-  renderMagnetCalendarGrid();
-}
-function closeMagnetCalendarStage() {
-  SoundFX.softReturnWood();
-  document.getElementById('magnet-calendar-overlay').classList.remove('open');
-}
-
-function quickSnapMagnetToday() {
-  const todayStr = getTodayStr();
-  if (state.checkInDates.includes(todayStr)) return;
-  snapMagnetOntoToday();
-}
-
+// ==================== 左区磁扣日历 ====================
+function openMagnetCalendarStage() { SoundFX.folderTabSlide(); document.getElementById('magnet-calendar-overlay').classList.add('open'); renderMagnetCalendarGrid(); }
+function closeMagnetCalendarStage() { SoundFX.softReturnWood(); document.getElementById('magnet-calendar-overlay').classList.remove('open'); }
+function quickSnapMagnetToday() { if (!state.checkInDates.includes(getTodayStr())) snapMagnetOntoToday(); }
 function snapMagnetOntoToday() {
   const todayStr = getTodayStr();
   if (!state.checkInDates.includes(todayStr)) state.checkInDates.push(todayStr);
@@ -782,14 +756,11 @@ function renderMagnetCalendarGrid() {
   const month = now.getMonth();
   const todayDate = now.getDate();
   const todayStr = getTodayStr();
-
   document.getElementById('magnet-month-title').textContent = `${year} · ${month + 1}月`;
   document.getElementById('magnet-streak-num').textContent = state.checkInDates.length;
-
   const isTodayChecked = state.checkInDates.includes(todayStr);
   const dockMagnet = document.getElementById('crystal-magnet-piece');
   const notice = document.getElementById('magnet-status-toast');
-
   if (isTodayChecked) {
     dockMagnet.classList.add('used-hidden');
     notice.textContent = '✓ 今日圆圈磁扣已吸附就位（误操作可从日历格拖出）';
@@ -798,112 +769,73 @@ function renderMagnetCalendarGrid() {
     dockMagnet.style.transform = 'translate(0px, 0px)';
     notice.textContent = '拖动或轻点右侧立体圆圈磁扣到今日日历格';
   }
-
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const grid = document.getElementById('magnet-cal-grid');
   let html = '';
   for (let i = 0; i < firstDay; i++) html += `<div class="m-cal-cell" style="opacity:0.3;"></div>`;
   for (let d = 1; d <= daysInMonth; d++) {
     const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const checked = state.checkInDates.includes(key);
     const isToday = d === todayDate;
-    html += `
-      <div class="m-cal-cell ${isToday ? 'today-slot' : ''}" id="${isToday ? 'magnet-today-cell' : ''}">
-        <span>${d}</span>
-        ${checked ? `<div class="snapped-mini-magnet" id="${isToday ? 'snapped-today-magnet' : ''}"></div>` : ''}
-      </div>
-    `;
+    html += `<div class="m-cal-cell ${isToday ? 'today-slot' : ''}"><span>${d}</span>${checked ? `<div class="snapped-mini-magnet" id="${isToday ? 'snapped-today-magnet' : ''}"></div>` : ''}</div>`;
   }
-  grid.innerHTML = html;
+  document.getElementById('magnet-cal-grid').innerHTML = html;
   if (isTodayChecked) bindRemoveMagnetGesture();
 }
 
-(function bindCrystalMagnetDragToCalendar() {
+(function bindCrystalMagnetDrag() {
   const magnet = document.getElementById('crystal-magnet-piece');
   if (!magnet) return;
   let startX = 0, startY = 0, dragging = false, moved = false;
-
-  function onStart(e) {
-    if (magnet.classList.contains('used-hidden')) return;
-    dragging = true;
-    moved = false;
-    const pt = e.touches ? e.touches[0] : e;
-    startX = pt.clientX;
-    startY = pt.clientY;
-    magnet.style.animation = 'none';
-  }
-  function onMove(e) {
+  magnet.addEventListener('touchstart', (e) => { if (!magnet.classList.contains('used-hidden')) { dragging = true; moved = false; startX = e.touches[0].clientX; startY = e.touches[0].clientY; magnet.style.animation = 'none'; } }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
     if (!dragging) return;
-    const pt = e.touches ? e.touches[0] : e;
-    const { dx, dy } = getStageDelta(startX, startY, pt.clientX, pt.clientY);
+    const { dx, dy } = getStageDelta(startX, startY, e.touches[0].clientX, e.touches[0].clientY);
     if (Math.hypot(dx, dy) > 8) moved = true;
     magnet.style.transform = `translate(${dx}px, ${dy}px) scale(0.75)`;
-  }
-  function onEnd() {
+  }, { passive: true });
+  window.addEventListener('touchend', () => {
     if (!dragging) return;
     dragging = false;
-    const boardCard = document.querySelector('.magnet-board-card');
+    const board = document.querySelector('.magnet-board-card');
     let isOver = false;
-    if (boardCard && moved) {
+    if (board && moved) {
       const mR = magnet.getBoundingClientRect();
-      const bR = boardCard.getBoundingClientRect();
+      const bR = board.getBoundingClientRect();
       const cx = mR.left + mR.width / 2;
       const cy = mR.top + mR.height / 2;
       isOver = cx >= bR.left && cx <= bR.right && cy >= bR.top && cy <= bR.bottom;
     }
-    if (isOver) {
-      snapMagnetOntoToday();
-    } else {
-      magnet.style.transform = 'translate(0px, 0px)';
-      magnet.style.animation = '';
-    }
-  }
-
-  magnet.addEventListener('touchstart', onStart, { passive: true });
-  window.addEventListener('touchmove', onMove, { passive: true });
-  window.addEventListener('touchend', onEnd);
-  magnet.addEventListener('mousedown', onStart);
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onEnd);
+    if (isOver) snapMagnetOntoToday();
+    else { magnet.style.transform = 'translate(0px, 0px)'; magnet.style.animation = ''; }
+  });
 })();
 
 function bindRemoveMagnetGesture() {
   const mini = document.getElementById('snapped-today-magnet');
   if (!mini) return;
   let startX = 0, startY = 0, dragging = false;
-  function onStart(e) { dragging = true; const pt = e.touches ? e.touches[0] : e; startX = pt.clientX; startY = pt.clientY; }
-  function onMove(e) {
+  mini.addEventListener('touchstart', (e) => { dragging = true; startX = e.touches[0].clientX; startY = e.touches[0].clientY; }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
     if (!dragging) return;
-    const pt = e.touches ? e.touches[0] : e;
-    const { dx, dy } = getStageDelta(startX, startY, pt.clientX, pt.clientY);
+    const { dx, dy } = getStageDelta(startX, startY, e.touches[0].clientX, e.touches[0].clientY);
     mini.style.transform = `translate(${dx}px, ${dy}px) scale(1.25)`;
-  }
-  function onEnd(e) {
+  }, { passive: true });
+  window.addEventListener('touchend', (e) => {
     if (!dragging) return;
     dragging = false;
-    const pt = e.changedTouches ? e.changedTouches[0] : e;
-    const { dx, dy } = getStageDelta(startX, startY, pt.clientX, pt.clientY);
-    if (Math.hypot(dx, dy) > 40) {
+    const { dx, dy } = getStageDelta(startX, startY, e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    if (Math.hypot(dx, dy) > 36) {
       SoundFX.softReturnWood();
-      const todayStr = getTodayStr();
-      state.checkInDates = state.checkInDates.filter(d => d !== todayStr);
+      state.checkInDates = state.checkInDates.filter(d => d !== getTodayStr());
       saveProgress();
       renderMagnetCalendarGrid();
       showToast('↩️ 刚刚已将圆圈磁扣从日历取下，取消了今日打卡');
-    } else {
-      mini.style.transform = 'translate(0px, 0px)';
-    }
-  }
-  mini.addEventListener('touchstart', onStart, { passive: true });
-  window.addEventListener('touchmove', onMove, { passive: true });
-  window.addEventListener('touchend', onEnd);
-  mini.addEventListener('mousedown', onStart);
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onEnd);
+    } else mini.style.transform = 'translate(0px, 0px)';
+  });
 }
 
-// ==================== 竖屏打字机（静默记录打字速度 + 撕纸序列 + 闪烁印刷条） ====================
+// ==================== 竖屏打字机 ====================
 function openVerticalTypewriter() {
   goToScreen('screen-typing', 'anim-paper-unfold');
   renderTypingCategoryWheel();
@@ -911,19 +843,13 @@ function openVerticalTypewriter() {
   input.value = '';
   state.typingStartedAt = 0;
   renderTypewriterPaperText('');
-  setTimeout(() => input.focus(), 220);
+  setTimeout(() => input.focus(), 200);
 }
-
 function renderTypingCategoryWheel() {
   const wheel = document.getElementById('vocab-category-wheel');
   if (!wheel) return;
-  wheel.innerHTML = TYPING_CATEGORIES.map((cat, idx) => `
-    <div class="wheel-cat-pill ${idx === state.typingCategoryIdx ? 'active' : ''}" onclick="selectTypingCategory(${idx})">
-      <span>${cat.icon}</span><span>${cat.label}</span>
-    </div>
-  `).join('');
+  wheel.innerHTML = TYPING_CATEGORIES.map((cat, idx) => `<div class="wheel-cat-pill ${idx === state.typingCategoryIdx ? 'active' : ''}" onclick="selectTypingCategory(${idx})"><span>${cat.icon}</span><span>${cat.label}</span></div>`).join('');
 }
-
 function selectTypingCategory(idx) {
   if (state.typingCategoryIdx === idx) return;
   SoundFX.softGearTick();
@@ -932,12 +858,10 @@ function selectTypingCategory(idx) {
   renderTypingCategoryWheel();
   triggerTearPaperAnimation();
 }
-
 function getCurrentTypingItem() {
   const cat = TYPING_CATEGORIES[state.typingCategoryIdx] || TYPING_CATEGORIES[0];
   return cat.items[state.typingIdx % cat.items.length];
 }
-
 function triggerTearPaperAnimation() {
   if (state.isTypewriterAnimating) return;
   state.isTypewriterAnimating = true;
@@ -949,9 +873,8 @@ function triggerTearPaperAnimation() {
   img.src = TYPEWRITER_TEAR_FRAMES[0];
   const timer = setInterval(() => {
     step++;
-    if (step < TYPEWRITER_TEAR_FRAMES.length) {
-      img.src = TYPEWRITER_TEAR_FRAMES[step];
-    } else {
+    if (step < TYPEWRITER_TEAR_FRAMES.length) img.src = TYPEWRITER_TEAR_FRAMES[step];
+    else {
       clearInterval(timer);
       state.isTypewriterAnimating = false;
       state.typingIdx++;
@@ -964,18 +887,14 @@ function triggerTearPaperAnimation() {
     }
   }, 110);
 }
-
 function focusTypingInput() { document.getElementById('hidden-typing-input').focus(); }
 function blurTypingInput() { document.getElementById('hidden-typing-input').blur(); }
-
 function renderTypewriterPaperText(typed) {
   const cat = TYPING_CATEGORIES[state.typingCategoryIdx] || TYPING_CATEGORIES[0];
   const item = getCurrentTypingItem();
   const target = item.en;
   document.getElementById('paper-cat-badge').textContent = `${cat.icon} ${cat.label}`;
   document.getElementById('typing-zh-hint').textContent = item.zh;
-
-  const area = document.getElementById('lcd-render-area');
   let html = '';
   let allCorrect = typed.length === target.length;
   for (let i = 0; i < target.length; i++) {
@@ -983,22 +902,16 @@ function renderTypewriterPaperText(typed) {
       const ok = typed[i].toLowerCase() === target[i].toLowerCase();
       if (!ok) allCorrect = false;
       html += `<span class="${ok ? 'char-typed' : 'char-wrong'}">${target[i]}</span>`;
-    } else {
-      html += `<span class="char-pending">${target[i]}</span>`;
-    }
+    } else html += `<span class="char-pending">${target[i]}</span>`;
   }
-  area.innerHTML = html;
+  document.getElementById('lcd-render-area').innerHTML = html;
   document.getElementById('typing-progress-num').textContent = `${Math.min(typed.length, target.length)}/${target.length}`;
   return { allCorrect };
 }
-
 document.getElementById('hidden-typing-input').addEventListener('input', (e) => {
   const val = e.target.value;
-  if (val.length === 1 && !state.typingStartedAt) {
-    state.typingStartedAt = Date.now();
-  }
-  const item = getCurrentTypingItem();
-  const target = item.en;
+  if (val.length === 1 && !state.typingStartedAt) state.typingStartedAt = Date.now();
+  const target = getCurrentTypingItem().en;
   if (val.length > 0) {
     const idx = val.length - 1;
     SoundFX.mechKeySwitch(idx < target.length && val[idx].toLowerCase() === target[idx].toLowerCase());
@@ -1007,29 +920,19 @@ document.getElementById('hidden-typing-input').addEventListener('input', (e) => 
   if (val.length >= target.length && allCorrect) {
     if (state.typingStartedAt) {
       const mins = Math.max(0.03, (Date.now() - state.typingStartedAt) / 60000);
-      const cpm = Math.round(target.length / mins);
-      state.silentMetrics.typingCpmHistory.push(cpm);
+      state.silentMetrics.typingCpmHistory.push(Math.round(target.length / mins));
     }
     state.coins += 5;
     updateCoinUI();
     saveProgress();
-    showToast('⌨️ 打字热身完成！自动撕下换新纸（可继续多练）');
+    showToast('⌨️ 打字热身完成！自动换纸');
     setTimeout(() => triggerTearPaperAnimation(), 240);
   }
 });
 
-// ==================== 寄邮件工作台（词句包裹打包 · 英文素材路径已对齐） ====================
-function toggleMailHelpGuide() {
-  SoundFX.softGearTick();
-  showToast('① 点出票机 → ② 下拉撕票 → ③ 看票 → ④ 开袋拖入 → ⑤ 贴邮票抹胶带');
-}
-
-function startMailGame() {
-  goToScreen('screen-unbox', 'anim-mat-open');
-  updateCoinUI();
-  resetMailWorkbench();
-}
-
+// ==================== 寄邮件工作台（独立进入，绝不误触打字机） ====================
+function toggleMailHelpGuide() { SoundFX.softGearTick(); showToast('① 点出票机 → ② 下拉撕票 → ③ 看票 → ④ 开袋拖入 → ⑤ 贴邮票抹胶带'); }
+function startMailGame() { goToScreen('screen-unbox', 'anim-mat-open'); updateCoinUI(); resetMailWorkbench(); }
 function resetMailWorkbench() {
   state.mailStep = 'idle';
   state.lastTearFrame = -1;
@@ -1038,7 +941,6 @@ function resetMailWorkbench() {
   const pool = TYPING_CATEGORIES[0].items;
   state.currentMailItem = pool[state.mailIdx % pool.length];
   state.requiredStamp = STAMP_CATALOG[Math.floor(Math.random() * STAMP_CATALOG.length)];
-
   document.getElementById('mail-step-banner').textContent = '轻触出票机打印词句包裹单';
   document.getElementById('dispenser-anim-img').src = DISPENSE_AUTO_FRAMES[0];
   document.getElementById('tear-gesture-bar').style.display = 'none';
@@ -1053,11 +955,8 @@ function resetMailWorkbench() {
   document.getElementById('applied-stamp-on-bag').style.display = 'none';
   document.getElementById('bag-tape-overlay').style.display = 'none';
   document.getElementById('bag-gesture-guide').style.display = 'none';
-  document.getElementById('stamps-grid').innerHTML = STAMP_CATALOG.map(s => `
-    <div class="stamp-slot-btn" id="stamp-btn-${s.id}" onclick="handleSelectStamp('${s.id}')"><img src="${s.img}" alt="${s.name}" /></div>
-  `).join('');
+  document.getElementById('stamps-grid').innerHTML = STAMP_CATALOG.map(s => `<div class="stamp-slot-btn" id="stamp-btn-${s.id}" onclick="handleSelectStamp('${s.id}')"><img src="${s.img}" alt="${s.name}" /></div>`).join('');
 }
-
 function handleDispenseTicket() {
   if (state.mailStep !== 'idle') return;
   SoundFX.thermalPrinterRoll();
@@ -1076,7 +975,6 @@ function handleDispenseTicket() {
     }
   }, 80);
 }
-
 (function bindTearTicketGesture() {
   const box = document.getElementById('dispenser-box');
   if (!box) return;
@@ -1101,7 +999,6 @@ function handleDispenseTicket() {
   }, { passive: true });
   window.addEventListener('touchend', () => { active = false; });
 })();
-
 function handleOpenTicketModal() {
   if (state.mailStep !== 'torn_on_desk') return;
   SoundFX.parchmentRustle();
@@ -1139,7 +1036,6 @@ function handleCenterBagClick() {
     document.getElementById('mail-step-banner').textContent = `贴上「${state.requiredStamp.name}」`;
   }
 }
-
 (function bindDragTicketToBag() {
   const ticketEl = document.getElementById('parked-ticket-mini');
   const bagEl = document.getElementById('paper-bag-body');
@@ -1169,12 +1065,9 @@ function handleCenterBagClick() {
       g.classList.remove('horizontal-mode');
       g.style.display = 'flex';
       document.getElementById('mail-step-banner').textContent = '按住纸袋往下推塞入袋底';
-    } else {
-      ticketEl.style.transform = 'translate(0px, 0px)';
-    }
+    } else ticketEl.style.transform = 'translate(0px, 0px)';
   });
 })();
-
 (function bindBagInteractiveGestures() {
   const rig = document.getElementById('paper-bag-body');
   if (!rig) return;
@@ -1214,7 +1107,6 @@ function handleCenterBagClick() {
   }, { passive: true });
   window.addEventListener('touchend', () => { active = false; });
 })();
-
 function handleSelectStamp(stampId) {
   if (state.mailStep !== 'bag_closed_ready_stamp') return;
   if (stampId !== state.requiredStamp.id) { SoundFX.mechKeySwitch(false); showToast(`需贴「${state.requiredStamp.name}」`); return; }
