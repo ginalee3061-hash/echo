@@ -2,491 +2,1689 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>LAUNDRY CLUB · 暖光洗衣店</title>
-  <link rel="stylesheet" href="./style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LAUNDRY CLUB</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #121110;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* 通用视图切换容器 */
+    .view-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      display: none;
+    }
+    .view-screen.active { display: block; }
+
+    /* =========================================================
+       公共顶部胶囊 HUD
+       ========================================================= */
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 80;
+      pointer-events: none;
+    }
+    .hud-group { display: flex; gap: 8px; pointer-events: auto; align-items: center; }
+    .pill-box {
+      background: #f5efe2;
+      border: 2.5px solid #3d3126;
+      color: #3d3126;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 #261e17;
+      cursor: pointer;
+    }
+    .pill-box:active { transform: translateY(2px); box-shadow: 0 1px 0 #261e17; }
+    .pill-box.accent { background: #b9c997; }
+    .pill-box.warn { background: #f2c57c; }
+    .pill-icon { width: 34px; height: 34px; padding: 0; justify-content: center; }
+
+    /* =========================================================
+       模块一：前台深夜营业厅（近景跟随镜头 + 双机自由洗 + 掉落皱纸）
+       ========================================================= */
+    #front-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+      z-index: 55;
+    }
+
+    #camera-world {
+      position: relative;
+      width: 114%;
+      height: 108%;
+      left: -7%;
+      top: -4%;
+      background:
+        radial-gradient(ellipse 46% 68% at 50% 24%, rgba(255, 222, 160, 0.28) 0%, rgba(255, 195, 115, 0.08) 55%, transparent 80%),
+        linear-gradient(120deg, rgba(164, 198, 222, 0.16) 0%, transparent 38%),
+        linear-gradient(180deg, #252724 0%, #30332e 71.5%, #42352b 72%, #292019 100%);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .window-frame {
+      position: absolute;
+      left: 7%;
+      top: 12%;
+      width: 18%;
+      height: 52%;
+      border: 3px solid rgba(255, 245, 230, 0.08);
+      border-radius: 10px;
+      background: repeating-linear-gradient(-15deg, rgba(176, 206, 226, 0.11) 0px, rgba(176, 206, 226, 0.11) 10px, transparent 10px, transparent 22px);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .ceiling-lamp {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      z-index: 35;
+    }
+    .lamp-wire { width: 2.5px; height: 32px; background: #121110; }
+    .lamp-shade {
+      width: 76px;
+      height: 24px;
+      background: #4a3f35;
+      border: 2.5px solid #1c1814;
+      border-radius: 36px 36px 6px 6px;
+      box-shadow: 0 12px 36px rgba(255, 218, 148, 0.65);
+    }
+
+    #floor-zone {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      top: 66%;
+      bottom: 6%;
+      z-index: 12;
+      cursor: pointer;
+    }
+
+    .washer {
+      position: absolute;
+      top: 33%;
+      width: 19%;
+      max-width: 195px;
+      min-width: 145px;
+      aspect-ratio: 3 / 3.5;
+      z-index: 15;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.14s;
+    }
+    .washer:active { transform: scale(0.97); }
+    #washer-1 { left: 26%; }
+    #washer-2 { right: 24%; }
+
+    .washer-frame {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.6));
+    }
+    .washer-frame img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: lighten; }
+    .washer.running .washer-frame { animation: gentleHum 0.22s infinite alternate ease-in-out; }
+    @keyframes gentleHum {
+      from { transform: translateX(-1.5px) rotate(-0.6deg); }
+      to { transform: translateX(1.5px) rotate(0.6deg); }
+    }
+    .washer-progress {
+      width: 76%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+      margin-top: 6px;
+      overflow: hidden;
+      opacity: 0;
+    }
+    .washer-progress.show { opacity: 1; }
+    .washer-progress > i { display: block; height: 100%; width: 0%; background: #b9c997; transition: width 0.25s linear; }
+
+    #work-table {
+      position: absolute;
+      left: 51%;
+      top: 76%;
+      transform: translate(-50%, -65%);
+      width: 24%;
+      min-width: 195px;
+      height: 68px;
+      background: linear-gradient(180deg, #75573f 0%, #523b29 100%);
+      border: 3px solid #241c15;
+      border-radius: 14px;
+      box-shadow: 0 8px 0 #1a140f, 0 16px 28px rgba(0,0,0,0.6);
+      z-index: 76;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #efe4d2;
+      font-size: 13px;
+      font-weight: 800;
+      gap: 8px;
+    }
+    #table-cloth { width: 62px; height: 62px; object-fit: contain; margin-top: -14px; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.5)); display: none; }
+    #table-subtag { font-size: 11px; background: rgba(30, 24, 18, 0.85); padding: 3px 8px; border-radius: 8px; display: none; }
+
+    #door-basket {
+      position: absolute;
+      left: 14%;
+      top: 79%;
+      transform: translateY(-50%);
+      width: 104px;
+      height: 82px;
+      background: #544133;
+      border: 3px solid #241c15;
+      border-radius: 12px 12px 22px 22px;
+      box-shadow: 0 7px 0 #1a140f, 0 0 28px rgba(255, 224, 163, 0.28);
+      z-index: 79;
+      cursor: pointer;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #basket-cloth { width: 64px; height: 64px; object-fit: contain; margin-top: -26px; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.45)); }
+    .note-tag {
+      position: absolute;
+      top: -16px;
+      right: -10px;
+      background: #f5efe2;
+      border: 2.5px solid #3d3126;
+      color: #3d3126;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 9px;
+      box-shadow: 0 3px 0 #261e17;
+    }
+
+    #staff {
+      position: absolute;
+      left: 51%;
+      top: 72%;
+      transform: translate(-50%, -100%);
+      z-index: 72;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #staff-sprite { height: 36dvh; max-height: 175px; min-height: 115px; width: auto; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.55)); }
+    #hand-item { width: 56px; height: 56px; object-fit: contain; margin-bottom: -14px; display: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.45)); }
+
+    #dropped-scrap {
+      position: absolute;
+      width: 50px;
+      height: 44px;
+      z-index: 82;
+      cursor: pointer;
+      display: none;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 6px 8px rgba(0,0,0,0.65));
+      animation: scrapDropBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes scrapDropBounce {
+      0% { transform: translate(-50%, -180%) scale(0.4) rotate(-45deg); opacity: 0; }
+      65% { transform: translate(-50%, -40%) scale(1.1) rotate(10deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(-5deg); opacity: 1; }
+    }
+
+    /* =========================================================
+       模块二：后台三联工作台（左中右横向滑动 + 独立热区 + 竖屏打字机日记）
+       ========================================================= */
+    #back-screen {
+      background: #1d1a17;
+    }
+
+    .back-carousel {
+      display: flex;
+      width: 100vw;
+      height: 100dvh;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+    }
+    .back-carousel::-webkit-scrollbar { display: none; }
+
+    .back-panel {
+      flex: 0 0 100vw;
+      width: 100vw;
+      height: 100dvh;
+      scroll-snap-align: start;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* 左区：值班签到日历 & 3D水晶磁扣 */
+    #panel-left {
+      background: radial-gradient(circle at 50% 45%, #3b332b 0%, #221d18 100%);
+    }
+    .calendar-board {
+      width: 340px;
+      background: #f5efe2;
+      border: 3.5px solid #3d3126;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 8px 0 #1f1914;
+      color: #3d3126;
+      text-align: center;
+      position: relative;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .cal-day {
+      aspect-ratio: 1;
+      border: 1.5px solid #a89882;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      position: relative;
+    }
+    .cal-day.checked {
+      background: #d7e3c1;
+      border-color: #4b6332;
+    }
+    .crystal-magnet {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #9be0d0 55%, #4a8f82 100%);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+    }
+
+    /* 中区：办公桌（左侧独立热区：邮件打包 / 右侧独立热区：竖屏打字机 + 前台捡回的皱纸条） */
+    #panel-center {
+      background: linear-gradient(180deg, #2c2823 0%, #463628 66%, #33261b 100%);
+    }
+    .desk-zone-wrap {
+      width: 86%;
+      max-width: 720px;
+      height: 68%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+    /* 独立热区 1：左侧邮件装袋区 */
+    .hotspot-card {
+      flex: 1;
+      height: 82%;
+      background: rgba(245, 239, 226, 0.94);
+      border: 3.5px solid #3d3126;
+      border-radius: 20px;
+      box-shadow: 0 8px 0 #1f1914;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      color: #3d3126;
+      transition: transform 0.14s;
+      position: relative;
+    }
+    .hotspot-card:active { transform: scale(0.97); }
+    .scrap-counter-pill {
+      background: #e8d8b9;
+      border: 2px solid #4a3525;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* 右区：老板内线电话 & 店主宣言 */
+    #panel-right {
+      background: radial-gradient(circle at 65% 35%, #363932 0%, #1e201c 100%);
+    }
+    .right-wall {
+      width: 82%;
+      max-width: 680px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 24px;
+    }
+    .manifesto-poster {
+      width: 240px;
+      background: #f5efe2;
+      border: 3.5px solid #3d3126;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 8px 0 #1a1815;
+      color: #3d3126;
+      transform: rotate(1.5deg);
+    }
+    .boss-phone-box {
+      width: 220px;
+      background: #3d352e;
+      border: 3.5px solid #1a1612;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 8px 0 #14110e;
+      color: #f5efe2;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    /* 底部三联导航指示点 */
+    .carousel-dots {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 80;
+    }
+    .dot-btn {
+      background: rgba(245, 239, 226, 0.85);
+      border: 2px solid #3d3126;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #3d3126;
+      cursor: pointer;
+    }
+
+    /* =========================================================
+       竖屏打字机界面（严格遵循：横传素材 CSS rotate(90deg) 摆正 + 延续前台捡回的废纸）
+       ========================================================= */
+    #typewriter-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 13, 12, 0.86);
+      z-index: 150;
+      place-items: center;
+      padding: 14px;
+    }
+    #typewriter-modal.open { display: grid; }
+
+    /* 竖屏比例工作台容器，左侧摊开前台捡回的皱纸条，右侧是竖向打字机与出纸口 */
+    .typewriter-desk {
+      width: 100%;
+      max-width: 780px;
+      height: 88dvh;
+      background: #2b2520;
+      border: 3.5px solid #594a3c;
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      gap: 16px;
+      color: #f5efe2;
+      position: relative;
+    }
+
+    /* 左侧栏：从前台衣兜捡回的皱纸条清单（点选可直接参考或插入） */
+    .collected-scraps-col {
+      width: 38%;
+      background: #211c18;
+      border: 2px solid #4a3d31;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .mini-crumpled-card {
+      background: #efe5cf;
+      color: #382e25;
+      border: 2px solid #4a3525;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12px;
+      transform: rotate(-0.8deg);
+      box-shadow: 0 3px 0 #171310;
+    }
+
+    /* 右侧栏：竖向打字机打纸区（支持横图 90deg 旋转摆正容器） */
+    .type-paper-col {
+      flex: 1;
+      background: #faf5e8;
+      border: 3px solid #3d3126;
+      border-radius: 14px;
+      padding: 16px;
+      color: #2c241d;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    /* 若加载了横版打字机底图 typemachine.png，自动旋转 90deg 摆正作为水印底衬 */
+    .rotated-type-bg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 65dvh;
+      height: 55dvh;
+      object-fit: contain;
+      transform: translate(-50%, -50%) rotate(90deg);
+      opacity: 0.12;
+      pointer-events: none;
+    }
+    .diary-textarea {
+      width: 100%;
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: "Courier New", Courier, monospace, sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.7;
+      color: #2c241d;
+      background-image: repeating-linear-gradient(180deg, transparent 0px, transparent 23px, rgba(120, 105, 88, 0.2) 24px);
+      z-index: 2;
+    }
+
+    /* =========================================================
+       寄邮件打包台弹窗（票据折叠 + 牛皮纸袋 + 邮票与胶带）
+       ========================================================= */
+    #mail-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 13, 12, 0.85);
+      z-index: 150;
+      place-items: center;
+      padding: 16px;
+    }
+    #mail-modal.open { display: grid; }
+    .mail-board {
+      width: 100%;
+      max-width: 520px;
+      background: #e8d8b9;
+      border: 3.5px solid #3d3126;
+      border-radius: 20px;
+      padding: 20px;
+      color: #3d3126;
+      box-shadow: 0 8px 0 #1f1914;
+      text-align: center;
+    }
+    .envelope-preview {
+      width: 240px;
+      height: 150px;
+      margin: 14px auto;
+      background: #c7a67b;
+      border: 3px solid #3d3126;
+      border-radius: 12px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 5px 0 #3d3126;
+    }
+    .stamp-sticker {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 42px;
+      height: 48px;
+      background: #faf5e8;
+      border: 2px dashed #5c4d3e;
+      display: none;
+      place-items: center;
+      font-size: 18px;
+    }
+    .tape-strip {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-3deg);
+      width: 74px;
+      height: 20px;
+      background: rgba(185, 201, 151, 0.88);
+      border: 1.5px solid #4a3525;
+      display: none;
+    }
+
+    /* =========================================================
+       展开的皱巴巴纸条（3D 慢慢展开 & 折回）+ 语音朗读与录音
+       ========================================================= */
+    #paper-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 11, 10, 0.55);
+      z-index: 140;
+      place-items: center;
+      padding: 16px;
+      perspective: 1100px;
+    }
+    #paper-overlay.open { display: grid; }
+
+    .crumpled-sheet {
+      width: 100%;
+      max-width: 400px;
+      background-color: #efe5cf;
+      background-image:
+        linear-gradient(132deg, rgba(255,255,255,0.48) 0%, rgba(130,110,85,0.15) 24%, rgba(255,255,255,0.35) 26%, transparent 52%),
+        linear-gradient(42deg, transparent 35%, rgba(115,95,72,0.18) 48%, rgba(255,255,255,0.42) 50%, transparent 68%),
+        repeating-linear-gradient(180deg, transparent 0px, transparent 25px, rgba(125, 112, 96, 0.14) 26px);
+      clip-path: polygon(
+        2% 3%, 18% 1%, 36% 2.5%, 58% 0.8%, 82% 2.2%, 98% 1.2%,
+        99.2% 24%, 97.8% 52%, 99.5% 78%, 98.2% 98%,
+        76% 99.2%, 52% 97.6%, 26% 99.4%, 1.8% 97.8%,
+        0.6% 72%, 2.1% 45%, 0.8% 19%
+      );
+      padding: 22px 24px 20px;
+      color: #382e25;
+      filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.7));
+      transform-origin: center center;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    }
+    .crumpled-sheet.folded-state {
+      transform: scale(0.2) rotateX(68deg) rotateY(-35deg) rotateZ(-24deg);
+      opacity: 0;
+    }
+    .paper-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #7c6b58; border-bottom: 1px dashed rgba(92, 78, 62, 0.35); padding-bottom: 6px; margin-bottom: 10px; }
+    .paper-main-sentence { font-size: 17px; font-weight: 800; line-height: 1.55; color: #2c241d; margin-bottom: 6px; }
+    .paper-sub-context { font-size: 12px; color: #6b5c4c; line-height: 1.45; margin-bottom: 10px; font-style: italic; }
+    .paper-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+    .ink-chip { font-size: 11px; font-weight: 700; color: #463a2e; background: rgba(255, 252, 245, 0.65); border: 1.5px solid rgba(74, 53, 37, 0.45); border-radius: 6px; padding: 2px 8px; }
+
+    .voice-studio { background: rgba(62, 50, 38, 0.08); border: 1.5px dashed rgba(74, 53, 37, 0.4); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .voice-row { display: flex; gap: 8px; align-items: center; }
+    .v-btn { flex: 1; background: #faf5e8; border: 2px solid #4a3525; border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 800; color: #3d3126; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; box-shadow: 0 2px 0 #4a3525; }
+    .v-btn.recording { background: #e06d5c; color: #fff; border-color: #5e231b; }
+    .v-btn.playback { background: #d7e3c1; display: none; }
+    .paper-close-btn { width: 100%; background: #b9c997; border: 2.5px solid #4a3525; border-radius: 12px; padding: 9px; font-size: 13px; font-weight: 800; color: #3d3126; box-shadow: 0 3px 0 #4a3525; cursor: pointer; }
+
+    /* 通用弹窗（打烊结算单 & 词库写字板） */
+    .modal-mask { display: none; position: fixed; inset: 0; background: rgba(15, 14, 13, 0.6); z-index: 145; place-items: center; padding: 18px; perspective: 1000px; }
+    .modal-mask.open { display: grid; }
+    .receipt-card { width: 100%; max-width: 360px; background: #faf5e8; border: 3px solid #4a3525; border-radius: 14px; padding: 20px; box-shadow: 0 8px 0 #261e17; color: #4a3525; text-align: center; transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease; }
+    .receipt-card.folded-state { transform: scaleY(0.15) rotateX(75deg); opacity: 0; }
+    .receipt-divider { border-top: 2px dashed #9e8770; margin: 12px 0; }
+    .stamp-closed { display: inline-block; border: 2.5px solid #b85646; color: #b85646; font-weight: 900; font-size: 13px; padding: 2px 10px; border-radius: 6px; transform: rotate(-6deg); margin-bottom: 8px; }
+    .receipt-words { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 16px; }
+    .word-pill { background: #fffaf0; border: 2px solid #4a3525; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+    .bubble-btns { display: flex; gap: 10px; justify-content: center; }
+    .big-choice-btn { flex: 1; background: #f6efe0; border: 3px solid #4a3525; border-radius: 16px; padding: 10px 12px; font-size: 13px; font-weight: 800; color: #4a3525; box-shadow: 0 4px 0 #4a3525; cursor: pointer; }
+    .big-choice-btn.confirm { background: #b9c997; }
+
+    .clipboard { width: 100%; max-width: 460px; max-height: 84dvh; background: #e8d8b9; border: 3.5px solid #4a3525; border-radius: 18px; padding: 22px 18px 16px; box-shadow: 0 8px 0 #261e17; position: relative; display: flex; flex-direction: column; color: #4a3525; }
+    .clip-top { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); width: 96px; height: 24px; background: #7fa8c9; border: 3px solid #4a3525; border-radius: 10px; }
+    .deck-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+    .deck-item { background: #faf4e6; border: 2px solid #4a3525; border-radius: 12px; padding: 9px 11px; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .del-btn { background: #e07a6c; color: #fff; border: 1.5px solid #4a3525; border-radius: 8px; padding: 2px 7px; font-weight: 800; cursor: pointer; }
+    .add-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 2px dashed #8c735b; padding-top: 10px; }
+    .add-form input { background: #fffaf0; border: 2px solid #4a3525; border-radius: 8px; padding: 6px 8px; font-size: 12px; outline: none; }
+
+    #whisper-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 18px;
+      background: rgba(32, 28, 24, 0.88);
+      border: 1px solid rgba(245, 239, 226, 0.2);
+      color: #e8dcc8;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      z-index: 92;
+      pointer-events: none;
+    }
+
+    @media (orientation: portrait) {
+      body::before {
+        content: "请横屏使用 LAUNDRY CLUB";
+        position: fixed;
+        inset: 0;
+        background: #121110;
+        color: #e8dcc8;
+        display: grid;
+        place-items: center;
+        z-index: 9999;
+      }
+    }
+  </style>
 </head>
 <body>
 
-<div id="app-shell">
-  <div id="toast" class="toast-banner"></div>
-
-  <!-- 静默后台进步对比浮窗 -->
-  <div id="growth-milestone-banner" class="growth-milestone-banner">
-    <div class="growth-badge-icon">🌱</div>
-    <div class="growth-text-col">
-      <div class="growth-title">悄悄变强了！对比几天前的你：</div>
-      <div id="growth-detail-text" class="growth-detail">回复客人的反应速度提升了！</div>
+  <!-- =========================================================
+       视图一：前台深夜营业厅
+       ========================================================= -->
+  <div id="front-screen" class="view-screen active">
+    <div class="hud-top">
+      <div class="hud-group">
+        <button class="pill-box" onclick="switchScreen('back')">← 后台办公室</button>
+        <div class="pill-box" id="shift-pill">🌙 01:30 · 今晚 0 / 3 单</div>
+        <button class="pill-box warn" id="btn-put-down" style="display:none;" onclick="putDownToTable()">⬇ 暂放台面</button>
+      </div>
+      <div class="hud-group">
+        <button class="pill-box accent" onclick="document.getElementById('file-picker').click()">📂 替换本地图</button>
+        <input id="file-picker" type="file" multiple accept="image/*" style="display:none" onchange="handleFiles(this.files)" />
+        <button class="pill-box" onclick="openDeckModal()">📋 口袋词库板</button>
+        <button class="pill-box pill-icon" onclick="whisper('任选空闲洗衣机洗护；洗或叠时衣兜可能掉出皱纸条，收好后可带去后台打字机写日记')">?</button>
+      </div>
     </div>
-    <button class="growth-close-btn" onclick="dismissGrowthBanner()">✓</button>
+
+    <div id="camera-world">
+      <div class="window-frame"></div>
+      <div class="ceiling-lamp"><div class="lamp-wire"></div><div class="lamp-shade"></div></div>
+
+      <div id="washer-1" class="washer" onclick="handleWasher(1)">
+        <div class="washer-frame"><img id="img-washer-1" alt="洗衣机" /></div>
+        <div id="prog-1" class="washer-progress"><i></i></div>
+      </div>
+
+      <div id="washer-2" class="washer" onclick="handleWasher(2)">
+        <div class="washer-frame"><img id="img-washer-2" alt="洗衣机" /></div>
+        <div id="prog-2" class="washer-progress"><i></i></div>
+      </div>
+
+      <div id="floor-zone"></div>
+
+      <div id="work-table" onclick="handleTable()">
+        <span id="table-hint">整理台</span>
+        <img id="table-cloth" alt="" />
+        <span id="table-subtag"></span>
+      </div>
+
+      <div id="door-basket" onclick="handleBasketClick()">
+        <span class="note-tag" id="basket-badge">🧺 1 / 3</span>
+        <img id="basket-cloth" alt="" />
+      </div>
+
+      <!-- 掉落的皱纸团 -->
+      <div id="dropped-scrap" onclick="openCrumpledPaper()" title="捡起皱纸条">
+        <svg viewBox="0 0 64 56" width="50" height="44">
+          <polygon points="6,12 22,4 44,8 58,18 52,44 34,52 12,46 4,28" fill="#efe4cc" stroke="#3d3126" stroke-width="3" stroke-linejoin="round"/>
+          <polyline points="22,4 28,24 12,46" fill="none" stroke="#9e8c74" stroke-width="1.8"/>
+          <polyline points="44,8 28,24 52,44" fill="none" stroke="#9e8c74" stroke-width="1.8"/>
+          <line x1="18" y1="17" x2="35" y2="15" stroke="#5c4d3e" stroke-width="2" stroke-linecap="round"/>
+          <line x1="22" y1="33" x2="41" y2="30" stroke="#5c4d3e" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div id="staff">
+        <img id="hand-item" alt="" />
+        <img id="staff-sprite" alt="店员" />
+      </div>
+    </div>
+
+    <div id="whisper-bar">门口送来了待洗衣物，抱起来放进任一台空闲洗衣机吧</div>
   </div>
 
-  <!-- ==================== 0. 故事背景序幕 ==================== -->
-  <section id="screen-story-intro" class="screen landscape-stage story-prologue-bg">
-    <div class="story-card-panel">
-      <div class="story-tag">LAUNDRY CLUB · 街角自助洗衣店</div>
-      <h1 class="hand-font story-heading">「说错不扣真钱，开口就是赚到。」</h1>
-      <div class="story-paragraphs hand-font">
-        <p>这家店的老板年轻时也曾独自在异国漂泊、人生地不熟，因此开店后专门收留留学生兼职。</p>
-        <p>老板的初衷从来不是榨干店员，而是想给你一个安全、温暖的角落——陪你在真实的洗衣店日常里敢于开口、慢慢练熟。</p>
-        <p style="color:#B85D19; font-weight:700;">今天，你是刚系上围裙的新店员。准备好了吗？</p>
+  <!-- =========================================================
+       视图二：后台三联办公室（左区日历打卡 / 中区邮件与打字机日记 / 右区电话与宣言）
+       ========================================================= -->
+  <div id="back-screen" class="view-screen">
+    <div class="hud-top">
+      <div class="hud-group">
+        <button class="pill-box accent" onclick="switchScreen('front')">→ 回到前台营业厅</button>
+        <div class="pill-box" id="back-scrap-pill">📄 口袋里带着 0 张皱纸条</div>
       </div>
-      <div class="story-actions">
-        <button class="sketch-btn primary-warm" style="padding:9px 22px;" onclick="SoundFX.parchmentRustle(); goToScreen('screen-lang-init', 'anim-paper-unfold')">
-          系上围裙，选择学习语言 →
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 1. 目标语言与入职 ==================== -->
-  <section id="screen-lang-init" class="screen landscape-stage grid-paper-bg">
-    <div class="onboard-landscape-wrap">
-      <div class="onboard-left-col">
-        <div class="hand-font" style="font-size: 11px; color: var(--ink-pencil);">NEW STAFF ONBOARDING</div>
-        <h2 class="hand-font" style="font-size: 20px; margin-top: 4px; line-height: 1.3;">选择你在这家店<br>想要练习的语言</h2>
-        <div style="margin-top: 10px;">
-          <input id="habit-anchor-input" class="habit-input-line" type="text" placeholder="兼职时间锚点（如：晚饭后）" />
-        </div>
-        <button class="sketch-btn primary-warm" style="margin-top: 14px; width: 100%;" onclick="completeStaffOnboarding()">
-          签字入职，走进洗衣店 →
-        </button>
-      </div>
-
-      <div class="onboard-right-col">
-        <div class="lang-option-btn selected" onclick="chooseTargetLang('en', this)">
-          <div>
-            <div class="lang-title">English · 英语街区店</div>
-            <div class="lang-sub">洗衣房日常、邻里寒暄、生活口语</div>
-          </div>
-          <span class="check-mark" style="font-size:16px;">✓</span>
-        </div>
-
-        <div class="lang-option-btn" onclick="chooseTargetLang('ja', this)">
-          <div>
-            <div class="lang-title">日本語 · 日语商店街店</div>
-            <div class="lang-sub">细致服务用语、便利日常表达</div>
-          </div>
-          <span class="check-mark" style="font-size:16px;"></span>
-        </div>
-
-        <div class="lang-option-btn" onclick="chooseTargetLang('ko', this)">
-          <div>
-            <div class="lang-title">한국어 · 韩语社区店</div>
-            <div class="lang-sub">亲切日常问候、生活高频短句</div>
-          </div>
-          <span class="check-mark" style="font-size:16px;"></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 2. 首页 1：前台 2D 空间营业小游戏 ==================== -->
-  <section id="screen-front-desk" class="screen landscape-stage">
-    <div class="front-game-world">
-      <!-- 顶部极简状态栏 -->
-      <div class="front-hud">
-        <div class="desk-hud-group">
-          <button class="sketch-btn small" style="background:rgba(255,253,249,0.94);" onclick="SoundFX.bistroChairSlide(); returnToBackOfficeFromFront()">
-            🚪 回后台办公室
-          </button>
-          <div class="desk-pill" style="cursor:default;">流水：<b id="shift-revenue-num" style="color:#C85A17;">¥100</b></div>
-          <div class="desk-pill" style="cursor:default;">🪙 <b id="desk-coin-count">0</b></div>
-        </div>
-
-        <div id="front-action-guide" class="front-guide-pill">点击右上角「🛎️ 接待客户」开始营业</div>
-
-        <div class="desk-hud-group">
-          <button id="btn-start-shift" class="sketch-btn small primary-warm" onclick="SoundFX.porcelainClink(); startCustomerShift()">
-            🛎️ 接待客户
-          </button>
-          <div class="desk-pill" id="desk-lang-badge" onclick="document.getElementById('settings-modal').classList.add('open')">⚙️</div>
-        </div>
-      </div>
-
-      <!-- 2D 洗衣店室内空间地图（上方洗衣机区 / 中间自由地面 / 下方前台接待柜台） -->
-      <div id="laundry-room-map" class="laundry-room-map" onclick="handleRoomFloorClick(event)">
-        <!-- 地板木纹网格装饰 -->
-        <div class="room-floor-tiles"></div>
-
-        <!-- 区域 1：左上 1号洗衣机（去渍/标准） -->
-        <div id="washer-node-0" class="room-station washer-station" style="left: 14%; top: 14%;" onclick="event.stopPropagation(); commandPlayerMoveTo('washer0')">
-          <div class="station-header">
-            <span>1号机 · 去渍/标准</span>
-            <span id="w-led-0" class="s-led"></span>
-          </div>
-          <div class="station-drum" id="w-drum-0">🫧</div>
-          <div class="station-bar"><div id="w-prog-0" class="station-bar-fill"></div></div>
-          <div class="station-sub" id="w-txt-0">空闲</div>
-        </div>
-
-        <!-- 区域 2：中上 2号洗衣机（精洗/加急） -->
-        <div id="washer-node-1" class="room-station washer-station" style="left: 44%; top: 14%;" onclick="event.stopPropagation(); commandPlayerMoveTo('washer1')">
-          <div class="station-header">
-            <span>2号机 · 精洗/加急</span>
-            <span id="w-led-1" class="s-led"></span>
-          </div>
-          <div class="station-drum" id="w-drum-1">🧺</div>
-          <div class="station-bar"><div id="w-prog-1" class="station-bar-fill"></div></div>
-          <div class="station-sub" id="w-txt-1">空闲</div>
-        </div>
-
-        <!-- 区域 3：右上 打包台 / 休息区 -->
-        <div class="room-station decor-station" style="right: 8%; top: 16%;" onclick="event.stopPropagation(); commandPlayerMoveTo('rest')">
-          <div style="font-size:20px;">🪴</div>
-          <div class="station-sub">休息角</div>
-        </div>
-
-        <!-- 区域 4：下方 前台接待柜台 -->
-        <div id="counter-node" class="room-station counter-station" style="left: 24%; bottom: 10%;" onclick="event.stopPropagation(); commandPlayerMoveTo('counter')">
-          <div class="counter-wood-top">
-            <span>🛎️ 前台接待柜台（点击走过来与客人沟通 / 交还衣物）</span>
-          </div>
-          <!-- 柜台上的待处理衣物篮 -->
-          <div id="counter-garments-bar" class="counter-garments-bar"></div>
-        </div>
-
-        <!-- 可移动的玩家店员角色（带手持衣物状态显示） -->
-        <div id="player-staff-actor" class="room-actor player-actor" style="left: 48%; top: 54%;">
-          <div id="player-holding-badge" class="holding-item-bubble" style="display:none;">👕</div>
-          <div class="actor-body-circle">🧑🏻‍🍳</div>
-          <div class="actor-shadow"></div>
-          <div class="actor-name-tag">我（店员）</div>
-        </div>
-
-        <!-- 跑动进店的客人角色（带头顶气泡） -->
-        <div id="customer-guest-actor" class="room-actor customer-actor" style="left: 88%; top: 72%; opacity: 0;">
-          <div id="customer-speech-callout" class="customer-head-bubble" style="display:none;">💬 有事找你！点柜台过来</div>
-          <div id="customer-emoji-face" class="actor-body-circle customer-skin">🧑🏽‍🎨</div>
-          <div class="actor-shadow"></div>
-          <div id="customer-actor-label" class="actor-name-tag">客人</div>
-        </div>
-      </div>
-
-      <!-- 突发对话交互浮窗（只有店员走到前台柜台才会弹出） -->
-      <div id="sudden-chat-modal" class="front-dialog-overlay" style="display:none;">
-        <div class="sudden-chat-card">
-          <div class="chat-card-header">
-            <span id="chat-customer-title">💬 客人正在柜台前问你：</span>
-            <button class="peek-note-btn" id="btn-peek-note" onclick="peekChatHintNote()">👀 偷看小纸条(1次)</button>
-          </div>
-          <div id="customer-opening-line" class="customer-speech-en"></div>
-          <div id="customer-opening-zh" class="customer-speech-zh">（先回忆意思，卡壳可点右上角偷看小纸条）</div>
-          <div id="chat-recall-choices" class="chat-recall-choices"></div>
-        </div>
-      </div>
-
-      <!-- 本轮营业手绘结算单 -->
-      <div id="shift-settlement-modal" class="center-modal-overlay">
-        <div class="modal-paper-card receipt-settlement-card">
-          <div class="settlement-header">
-            <div style="font-size:10.5px; color:var(--ink-secondary); letter-spacing:1px;">LAUNDRY CLUB · SHIFT RECEIPT</div>
-            <h3 class="hand-font" style="font-size:19px; margin-top:2px;">本轮营业结算单</h3>
-          </div>
-          <div class="settlement-stats-grid">
-            <div class="stat-box">
-              <span>本轮净营业额</span>
-              <b id="settle-net-revenue" style="color:#C85A17; font-size:20px;">¥190</b>
-            </div>
-            <div class="stat-box">
-              <span>本轮激活词句</span>
-              <b id="settle-activated-count" style="color:#2E7D4F; font-size:20px;">3 条</b>
-            </div>
-          </div>
-          <div id="settle-boss-note" class="settlement-boss-comment hand-font"></div>
-          <div style="display:flex; gap:10px; margin-top:12px;">
-            <button class="sketch-btn small" style="flex:1;" onclick="closeSettlementAndGoOffice()">🚪 回办公室打卡</button>
-            <button class="sketch-btn small primary-warm" style="flex:1;" onclick="closeSettlementAndNextShift()">🛎️ 再接下一轮</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 3. 首页 2：后台办公室（独立精准热区，彻底不重叠） ==================== -->
-  <section id="screen-back-office" class="screen landscape-stage">
-    <div class="office-hud">
-      <button class="office-glass-pill" onclick="SoundFX.bistroChairSlide(); goToScreen('screen-front-desk', 'anim-cafe-pan')">
-        🛎️ 去前台营业
-      </button>
-
-      <div class="office-zone-tabs">
-        <button id="zone-tab-0" class="zone-tab-btn" onclick="switchOfficeZone(0)">📅 左区 · 日历</button>
-        <button id="zone-tab-1" class="zone-tab-btn active" onclick="switchOfficeZone(1)">⌨️ 中区 · 办公桌</button>
-        <button id="zone-tab-2" class="zone-tab-btn" onclick="switchOfficeZone(2)">☎️ 右区 · 电话墙</button>
-      </div>
-
-      <div class="office-glass-pill" style="cursor:default;">
-        <span>👈 左右滑动切换区域 👉</span>
+      <div class="hud-group">
+        <button class="pill-box" onclick="openDeckModal()">📋 自由词库板</button>
       </div>
     </div>
 
-    <div id="office-panoramic-viewport" class="office-panoramic-viewport">
-      <div id="office-panoramic-track" class="office-panoramic-track">
-
-        <!-- 【左区：墙面打卡日历】 -->
-        <div class="office-zone-panel" id="office-zone-left">
-          <img class="zone-bg-layer" src="./assets/左区bg.png" alt="左区背景" />
-          <img class="zone-overlay-sprite glow-pulse-hint" src="./assets/左区日历.png" alt="左区日历" />
-          <!-- 独立精准热区：只覆盖日历区域 -->
-          <div class="precise-hotspot" style="left: 12%; top: 10%; width: 56%; height: 62%;" onclick="openMagnetCalendarStage()">
-            <div class="floating-zone-tag" style="bottom: 10%; left: 18%;">✨ 轻触日历 · 吸附磁扣</div>
+    <div class="back-carousel" id="back-carousel">
+      <!-- 左区：日历 + 3D 水晶磁扣拖拽/点击打卡 -->
+      <section class="back-panel" id="panel-left">
+        <div class="calendar-board">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>📅 值班水晶磁扣板</strong>
+            <span style="font-size:11px;opacity:0.75;">点击日期吸附磁扣</span>
           </div>
+          <div class="cal-grid" id="cal-grid"></div>
         </div>
+      </section>
 
-        <!-- 【中区：左侧邮件热区 + 右侧打字机热区（完全分离，互不遮挡）】 -->
-        <div class="office-zone-panel" id="office-zone-center">
-          <img class="zone-bg-layer" src="./assets/中区bg.png" alt="中区背景" />
-          <img class="zone-overlay-sprite glow-pulse-hint" src="./assets/中区邮件.png" alt="中区邮件" />
-          <img class="zone-overlay-sprite glow-pulse-hint" src="./assets/中区打字机.png" alt="中区打字机" />
-
-          <!-- 独立热区 A：左下桌面的牛皮纸邮件袋（只进入寄邮件游戏） -->
-          <div class="precise-hotspot" style="left: 10%; top: 44%; width: 34%; height: 42%;" onclick="SoundFX.matDropThud(); startMailGame()">
-            <div class="floating-zone-tag" style="top: 12%; left: 12%;">✉️ 寄邮件打包</div>
-          </div>
-
-          <!-- 独立热区 B：右侧桌面的打字机（只进入竖屏打字练习） -->
-          <div class="precise-hotspot" style="right: 8%; top: 22%; width: 42%; height: 58%;" onclick="SoundFX.mechKeySwitch(true); openVerticalTypewriter()">
-            <div class="floating-zone-tag" style="top: 8%; right: 12%;">⌨️ 后台打字热身</div>
-          </div>
-        </div>
-
-        <!-- 【右区：左下座机热区 + 右上宣言板热区（完全分离，互不混在一起）】 -->
-        <div class="office-zone-panel" id="office-zone-right">
-          <img class="zone-bg-layer" src="./assets/右区bg.png" alt="右区背景" />
-          <img class="zone-overlay-sprite glow-pulse-hint" src="./assets/右区宣言.png" alt="右区宣言" />
-          <img class="zone-overlay-sprite glow-pulse-hint" src="./assets/右区电话.png" alt="右区电话" />
-
-          <!-- 独立热区 A：左下桌面复古电话座机 -->
-          <div class="precise-hotspot" style="left: 22%; top: 36%; width: 36%; height: 48%;" onclick="openPhoneMessageSheet()">
-            <div id="boss-phone-ring-bubble" class="phone-call-bubble-stack ringing" style="top: -12%; left: 4%;">
-              <div class="bubble-ghost-back"></div>
-              <div class="bubble-warm-front"><span>•</span><span>•</span><span>•</span></div>
+      <!-- 中区：办公桌（左侧独立热区：邮件打包 / 右侧独立热区：竖屏打字机写日记） -->
+      <section class="back-panel" id="panel-center">
+        <div class="desk-zone-wrap">
+          <!-- 独立热区 1：邮件装袋 -->
+          <div class="hotspot-card" onclick="openMailModal()">
+            <span class="scrap-counter-pill" id="ticket-count-pill">已打印 0 张票据</span>
+            <div style="font-size:44px;">✉️</div>
+            <div style="text-align:center;">
+              <div style="font-weight:800;font-size:15px;">寄件装袋台</div>
+              <div style="font-size:11px;opacity:0.75;margin-top:4px;">折叠票据 · 装袋 · 贴邮票与胶带</div>
             </div>
-            <div class="floating-zone-tag" style="bottom: 6%; left: 10%;">☎️ 接听老板内线</div>
           </div>
 
-          <!-- 独立热区 B：右上墙面本店宣言相框 -->
-          <div class="precise-hotspot" style="right: 10%; top: 8%; width: 28%; height: 44%;" onclick="openManifestoBoard()">
-            <div class="floating-zone-tag" style="bottom: 6%; right: 6%;">📜 编辑本店宣言</div>
+          <!-- 独立热区 2：打字机日记（延续前台捡到的废纸） -->
+          <div class="hotspot-card" onclick="openTypewriterModal()">
+            <span class="scrap-counter-pill" id="desk-scrap-badge">摊开 0 张捡回的废纸</span>
+            <div style="font-size:44px;">⌨️</div>
+            <div style="text-align:center;">
+              <div style="font-weight:800;font-size:15px;">打字机 · 值班日记</div>
+              <div style="font-size:11px;opacity:0.75;margin-top:4px;">对照捡到的皱纸条写下今天所见</div>
+            </div>
           </div>
         </div>
+      </section>
 
-      </div>
+      <!-- 右区：老板内线电话 & 宣言 -->
+      <section class="back-panel" id="panel-right">
+        <div class="right-wall">
+          <div class="boss-phone-box" onclick="ringBossPhone()">
+            <div style="font-size:38px;margin-bottom:8px;">☎️</div>
+            <div style="font-weight:800;font-size:14px;">老板内线电话</div>
+            <div id="phone-msg" style="font-size:12px;color:#b9c997;margin-top:8px;min-height:36px;">点击听取今日内线留言</div>
+          </div>
+
+          <div class="manifesto-poster">
+            <div style="font-size:11px;font-weight:800;color:#7c6b58;margin-bottom:6px;">LAUNDRY CLUB · 店规宣言</div>
+            <div style="font-size:13px;font-weight:700;line-height:1.6;">
+              1. 深夜只洗三篮衣物。<br/>
+              2. 衣服里掉出的纸条，是别人的生活碎片。<br/>
+              3. 用新学的语言记录所见，然后封袋寄出。
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
-    <!-- 左区特写：3D 水晶圆圈磁扣日历 -->
-    <div id="magnet-calendar-overlay" class="office-sub-overlay">
-      <img class="blurred-office-backdrop" src="./assets/左区bg.png" alt="虚化背景" />
-      <div class="magnet-stage-hud">
-        <button class="office-glass-pill" onclick="closeMagnetCalendarStage()">← 返回左区</button>
-        <div id="magnet-status-toast" class="magnet-micro-notice">拖动或轻点右侧立体圆圈磁扣到今日日历格</div>
-        <div class="office-glass-pill" style="cursor:default;">连续营业 <b id="magnet-streak-num">0</b> 天</div>
-      </div>
-
-      <div class="magnet-workbench">
-        <div class="magnet-board-card">
-          <div class="magnet-board-header">
-            <span id="magnet-month-title">2026 · 12月</span>
-            <span style="font-size:10.5px; color:#8C857B;">拖入吸附 · 误操作可拖出</span>
-          </div>
-          <div class="magnet-cal-weekdays">
-            <span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span>
-          </div>
-          <div id="magnet-cal-grid" class="magnet-cal-grid"></div>
-        </div>
-
-        <div id="magnet-dock-zone" class="magnet-dock-zone">
-          <div class="dock-pedestal-ring"></div>
-          <div id="crystal-magnet-piece" class="crystal-magnet-3d" onclick="quickSnapMagnetToday()">
-            <div class="crystal-specular-sheen"></div>
-            <div class="crystal-inner-core"></div>
-          </div>
-          <div id="magnet-dock-label" class="magnet-dock-caption">今日立体磁扣<br><span>拖向左侧或轻点吸附</span></div>
-        </div>
-      </div>
+    <div class="carousel-dots">
+      <button class="dot-btn" onclick="scrollBackPanel(0)">左区 · 磁扣日历</button>
+      <button class="dot-btn" onclick="scrollBackPanel(1)">中区 · 邮件与打字机</button>
+      <button class="dot-btn" onclick="scrollBackPanel(2)">右区 · 电话与宣言</button>
     </div>
+  </div>
 
-    <!-- 右区特写：老板内线电话面板 -->
-    <div id="phone-msg-overlay" class="office-sub-overlay dark-sheet-mode" onclick="if(event.target===this) closePhoneMessageSheet()">
-      <div id="phone-msg-sheet" class="phone-dark-drawer">
-        <div class="drawer-grab-pill"></div>
-        <div class="phone-drawer-hint" id="phone-drawer-hint">↓ 向下滑动挂断电话</div>
-        <div id="phone-reveal-content" class="phone-reveal-body">
-          <div class="phone-caller-tag" id="boss-call-status-tag">BOSS HOTLINE · 老板内线留言</div>
-          <p class="phone-msg-line highlight-line" id="boss-dynamic-quote"></p>
-          <div class="phone-msg-zh" id="boss-motto-reminder"></div>
+  <!-- =========================================================
+       弹窗一：前台掉落的【皱巴巴纸条】3D 折展 + 语音朗读与跟读录音
+       ========================================================= -->
+  <div id="paper-overlay">
+    <div class="crumpled-sheet folded-state" id="crumpled-sheet">
+      <div class="paper-header">
+        <span id="paper-origin">📄 从衣兜滑落的皱纸条</span>
+        <span>折痕笔记</span>
+      </div>
+      <div class="paper-main-sentence" id="paper-sentence"></div>
+      <div class="paper-sub-context" id="paper-context"></div>
+      <div class="paper-chips" id="paper-words"></div>
+
+      <div class="voice-studio">
+        <div class="voice-row">
+          <button class="v-btn" id="btn-tts" onclick="speakPaperText()">🔊 听句子发音</button>
+          <button class="v-btn" id="btn-rec" onclick="toggleRecordShadowing()">🎙️ 跟读录音</button>
+        </div>
+        <div class="voice-row">
+          <button class="v-btn playback" id="btn-play-rec" onclick="playUserRecording()">▶️ 听我的跟读录音</button>
         </div>
       </div>
+
+      <button class="paper-close-btn" onclick="foldAndKeepPaper()">沿折痕折好，收进口袋</button>
     </div>
+  </div>
 
-    <!-- 右区特写：自定义本店宣言 -->
-    <div id="manifesto-board-overlay" class="office-sub-overlay blur-backdrop-mode" onclick="if(event.target===this) closeManifestoBoard()">
-      <div class="xuanyan-board-container">
-        <img class="xuanyan-bg-img" src="./assets/xuanyan.png" alt="本店宣言板" />
-        <div class="xuanyan-written-content">
-          <div class="xuanyan-title">SHOP MANIFESTO · 本店宣言</div>
-          <textarea id="custom-manifesto-input" class="custom-manifesto-textarea" rows="4">说错不扣真钱，开口就是赚到。
-这只是微习惯，你只要开始，就算成功。</textarea>
-          <div style="display:flex; gap:8px; margin-top:8px;">
-            <button class="sketch-btn small" style="flex:1;" onclick="closeManifestoBoard()">关闭</button>
-            <button class="sketch-btn small primary-warm" style="flex:1;" onclick="saveCustomManifesto()">保存宣言 ✓</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 4. 中区打字机专属竖屏界面（放大清晰版 + 旋转摆正） ==================== -->
-  <section id="screen-typing" class="screen portrait-forced-screen">
-    <div class="portrait-typing-shell">
-      <div class="typing-top-bar">
-        <button class="sketch-btn small" onclick="SoundFX.softReturnWood(); blurTypingInput(); enterBackOffice(1)">← 返回办公桌</button>
-        <span class="hand-font" style="font-size:13px; color:var(--ink-secondary);">后台打字热身</span>
-        <span id="typing-progress-num" style="font-family:'Courier Prime',monospace; font-size:12px; font-weight:700;">0/0</span>
-      </div>
-
-      <div class="category-wheel-section">
-        <div class="wheel-caption">滑动选择词汇库分类（可随时多练几张）</div>
-        <div id="vocab-category-wheel" class="vocab-category-wheel"></div>
-      </div>
-
-      <!-- 放大后的打字机舞台 -->
-      <div class="typewriter-stage-box" onclick="focusTypingInput()">
-        <img id="typewriter-visual-img" class="typewriter-main-art" src="./assets/type.png" alt="复古打字机" />
-        <div id="typewriter-paper-overlay" class="typewriter-paper-overlay">
-          <div class="paper-category-stamp" id="paper-cat-badge">✦ 全部词句</div>
-          <div id="lcd-render-area" class="paper-typed-lines"></div>
-          <div class="printing-ribbon-bar">
-            <div class="printing-head-slug"></div>
-          </div>
-          <div id="typing-zh-hint" class="paper-zh-translation">面料是第一位的</div>
-        </div>
-      </div>
-
-      <input id="hidden-typing-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-
-      <div class="typing-bottom-controls">
-        <button class="sketch-btn small" onclick="triggerTearPaperAnimation()">📄 撕下换一张纸</button>
-        <button class="sketch-btn small primary-warm" onclick="SoundFX.mechKeySwitch(true); focusTypingInput()">⌨️ 呼出键盘敲击</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 5. 寄邮件手工桌面（独立邮件游戏，绝不跳打字机） ==================== -->
-  <section id="screen-unbox" class="screen landscape-stage">
-    <div id="landscape-desk-mat" class="landscape-desk-mat">
-      <div class="mat-top-hud">
-        <button class="mat-glass-btn" onclick="SoundFX.softReturnWood(); enterBackOffice(1)">←</button>
-        <div id="mail-step-banner" class="mat-minimal-hint">轻触出票机打印词句包裹单</div>
-        <div class="mat-hud-right">
-          <div class="mat-glass-pill">🪙 <b id="mail-coin-count">0</b></div>
-          <button id="mail-help-toggle" class="mat-glass-btn help-btn" onclick="toggleMailHelpGuide()" title="查看操作提示">?</button>
-        </div>
-      </div>
-
-      <div class="mat-board-grid">
-        <div class="mat-col-left">
-          <div id="dispenser-box" class="mat-dispenser-unit">
-            <img id="dispenser-anim-img" class="dispenser-sprite hard-shadow-obj" src="./assets/ticket_01.png" onclick="handleDispenseTicket()" alt="出票机" />
-            <div id="tear-gesture-bar" class="gesture-ghost-cue tear-cue" style="display:none;">
-              <div class="ghost-finger"></div>
-              <div class="ghost-track-line"><div id="tear-gesture-fill"></div></div>
-            </div>
-          </div>
-
-          <div id="left-tray-slot" class="mat-ticket-spot" onclick="handleLeftTrayTap()">
-            <div id="desk-folded-ticket" class="desk-torn-ticket" style="display:none;" onclick="event.stopPropagation(); handleOpenTicketModal()">
-              <img class="hard-shadow-paper" src="./assets/ticket_folded.png" alt="小票" />
-              <span class="subtle-tap-dot">查看</span>
-            </div>
-
-            <div id="parked-ticket-mini" class="tray-filled-ticket" style="display:none;">
-              <img class="hard-shadow-paper" src="./assets/ticket_folded.png" alt="已核对小票" />
-              <div id="parked-req" class="t-req-pill">山峦</div>
-              <div id="drag-to-bag-cue" class="gesture-ghost-cue drag-right-cue" style="display:none;">
-                <div class="ghost-finger"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="center-bag-stage" class="mat-col-center">
-          <div id="paper-bag-body" class="bag-interactive-rig" onclick="handleCenterBagClick()">
-            <img id="paper-bag-img" class="bag-main-sprite hard-shadow-bag" src="./assets/bag_closed.png" alt="牛皮纸袋" />
-            <div id="applied-stamp-on-bag" class="applied-stamp-sticker" style="display:none;">
-              <img id="applied-stamp-img" class="hard-shadow-paper" src="./assets/stamp01.png" alt="已贴邮票" />
-            </div>
-            <div id="bag-tape-overlay" class="bag-tape-layer" style="display:none;">
-              <img id="bag-tape-img" class="hard-shadow-paper" src="./assets/tape01.png" alt="胶带封口" />
-            </div>
-            <div id="bag-gesture-guide" class="gesture-ghost-cue bag-cue" style="display:none;">
-              <div id="bag-ghost-finger" class="ghost-finger"></div>
-              <div class="ghost-track-line"><div id="bag-gesture-fill"></div></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="mat-col-right">
-          <div class="mat-stamps-tray">
-            <img src="./assets/stampbox.png" class="stampbox-art hard-shadow-tray" alt="邮票盒" />
-            <div id="stamps-grid" class="stamps-4-slots"></div>
-          </div>
-        </div>
-      </div>
-
-      <div id="ticket-inspect-modal" class="mat-modal-overlay" onclick="if(event.target===this) closeTicketModal()">
-        <div id="torn-ticket-sheet" class="minimal-slip-card hard-shadow-bag">
-          <div class="slip-header-row">
-            <span class="slip-serial">WORD PARCEL · 词句包裹</span>
-            <div class="slip-stamp-badge">
-              <img id="inspect-req-stamp-img" src="./assets/stamp01.png" alt="指定邮票" />
-              <span id="inspect-req-stamp-name">山峦邮票</span>
-            </div>
-          </div>
-          <div class="slip-body-content">
-            <div id="inspect-word-en" class="slip-main-phrase">The fabric comes first.</div>
-            <div id="inspect-word-zh" class="slip-sub-meaning">面料是第一位的</div>
-          </div>
-          <button class="slip-confirm-btn" onclick="moveTicketToLeftTray()">收好词句小票 · 准备装袋</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 6. 撒花大庆祝弹窗 & 设置 ==================== -->
-  <div id="celebration-modal" class="center-modal-overlay">
-    <div id="confetti-layer" class="confetti-layer"></div>
-    <div class="modal-paper-card" style="text-align:center;">
-      <div class="celebrate-badge-frame">
-        <div class="celebrate-star-seal">🎉</div>
-        <div class="celebrate-stamp-tag">DAY CHECKED IN</div>
-      </div>
-      <div id="celebrate-typewriter" class="typewriter-text"></div>
-      <div style="display:flex; gap:10px; margin-top:10px;">
-        <button class="sketch-btn small primary-warm" style="width:100%;" onclick="document.getElementById('celebration-modal').classList.remove('open')">收下老板的鼓励 ✓</button>
+  <!-- =========================================================
+       弹窗二：打烊结算单（直接跳转后台写日记）
+       ========================================================= -->
+  <div id="closing-modal" class="modal-mask">
+    <div class="receipt-card folded-state" id="receipt-card">
+      <div class="stamp-closed">CLOSED · 03:00 AM</div>
+      <h3 style="font-size:17px; margin-bottom:4px;">LAUNDRY CLUB 深夜值班单</h3>
+      <p style="font-size:12px; opacity:0.75;">今晚已完成 3 / 3 篮衣物护理</p>
+      <div class="receipt-divider"></div>
+      <div style="font-size:12px; font-weight:700; margin-bottom:6px;">今晚捡到的皱纸条词汇</div>
+      <div class="receipt-words" id="receipt-words"></div>
+      <div class="receipt-divider"></div>
+      <div class="bubble-btns">
+        <button class="big-choice-btn" onclick="goBackOfficeToWrite()">去后台打字机写日记</button>
+        <button class="big-choice-btn confirm" onclick="startNextNight()">开启下一晚</button>
       </div>
     </div>
   </div>
 
-  <div id="settings-modal" class="center-modal-overlay" onclick="if(event.target===this) this.classList.remove('open')">
-    <div class="modal-paper-card">
-      <div class="hand-font" style="font-size:17px; font-weight:700; margin-bottom:6px;">洗衣店语言与故事设置</div>
-      <div class="lang-switch-row">
-        <div id="set-lang-en" class="lang-chip-btn active" onclick="switchLangInSettings('en')">英语</div>
-        <div id="set-lang-ja" class="lang-chip-btn" onclick="switchLangInSettings('ja')">日语</div>
-        <div id="set-lang-ko" class="lang-chip-btn" onclick="switchLangInSettings('ko')">韩语</div>
+  <!-- =========================================================
+       弹窗三：后台竖屏打字机日记（延续前台捡回的皱纸条 + 90deg 旋转底图适配）
+       ========================================================= -->
+  <div id="typewriter-modal">
+    <div class="typewriter-desk">
+      <!-- 左侧：前台捡回来的皱纸条（点击可把词/句参考带入） -->
+      <div class="collected-scraps-col">
+        <div style="font-size:12px;font-weight:800;color:#b9c997;">📄 从前台捡回的皱纸条</div>
+        <div id="tw-scraps-list" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
-      <div style="margin-top:10px; padding-top:8px; border-top:1px dashed #CCC;">
-        <button class="sketch-btn small" style="width:100%;" onclick="document.getElementById('settings-modal').classList.remove('open'); goToScreen('screen-story-intro', 'anim-paper-unfold')">📖 重温洗衣店开场故事</button>
+
+      <!-- 右侧：竖屏打字机写日记与打印票据 -->
+      <div class="type-paper-col">
+        <img id="img-typemachine-bg" class="rotated-type-bg" alt="" />
+        <div style="display:flex;justify-content:space-between;align-items:center;z-index:2;border-bottom:2px dashed #9e8770;padding-bottom:6px;margin-bottom:8px;">
+          <strong style="font-size:14px;">⌨️ 值班观察日记 (记录今天在店里看到什么)</strong>
+          <button class="del-btn" style="background:#4a3525;" onclick="closeTypewriterModal()">✕</button>
+        </div>
+
+        <textarea id="diary-input" class="diary-textarea" placeholder="把今天在洗衣店看到的画面、或者试着用左边皱纸条里的词造个句子写在这里..."></textarea>
+
+        <div style="display:flex;gap:10px;z-index:2;margin-top:8px;">
+          <button class="big-choice-btn confirm" onclick="printDiaryTicket()">🖨️ 打印成票据（送往寄件台）</button>
+        </div>
       </div>
-      <button class="sketch-btn small primary-warm" style="width:100%; margin-top:8px;" onclick="document.getElementById('settings-modal').classList.remove('open')">完成</button>
     </div>
   </div>
 
-</div>
+  <!-- =========================================================
+       弹窗四：寄邮件装袋台（ticket_folded + bag + stamp + tape）
+       ========================================================= -->
+  <div id="mail-modal">
+    <div class="mail-board">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;">✉️ 票据装袋与封口</strong>
+        <button class="del-btn" style="background:#4a3525;" onclick="closeMailModal()">✕</button>
+      </div>
+      <div id="mail-ticket-preview" style="font-size:12px;background:#faf5e8;border:2px dashed #4a3525;border-radius:10px;padding:8px;margin-top:10px;max-height:64px;overflow:hidden;"></div>
 
-<script src="./sound.js"></script>
-<script src="./app.js"></script>
+      <div class="envelope-preview">
+        <div class="tape-strip" id="mail-tape"></div>
+        <div class="stamp-sticker" id="mail-stamp">🌸</div>
+        <span id="bag-status-text" style="font-size:12px;font-weight:800;color:#3d3126;">牛皮纸袋（待装入票据）</span>
+      </div>
+
+      <div class="bubble-btns" style="margin-top:10px;">
+        <button class="big-choice-btn" onclick="stepPutInBag()">1. 折票装袋</button>
+        <button class="big-choice-btn" onclick="stepAddStampTape()">2. 贴邮票胶带</button>
+        <button class="big-choice-btn confirm" onclick="stepSendMail()">3. 封口寄出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       弹窗五：自由词库/情景库写字板
+       ========================================================= -->
+  <div id="deck-modal" class="modal-mask">
+    <div class="clipboard">
+      <div class="clip-top"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:15px;">我的情景与词汇板</strong>
+        <button class="del-btn" style="background:#4a3525;" onclick="closeDeckModal()">✕</button>
+      </div>
+      <div class="deck-list" id="deck-list"></div>
+      <div class="add-form">
+        <input id="in-sentence" placeholder="目标语句子（支持韩/日/英朗读）" style="grid-column: span 2;" />
+        <input id="in-context" placeholder="情景备注（如：咖啡店闲聊）" />
+        <input id="in-words" placeholder="关键词（逗号分隔）" />
+        <button class="big-choice-btn confirm" style="grid-column: span 2; padding:7px;" onclick="addDeckItem()">+ 塞进口袋词库</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 素材默认路径（优先读取 ./assets/，若未放置则自动降级为内置复古矢量图，绝不裂图）
+    // =========================================================
+    const svgUri = (bg, text) => `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="140" viewBox="0 0 120 140">
+        <rect x="6" y="6" width="108" height="128" rx="16" fill="${bg}" stroke="#3d3126" stroke-width="4"/>
+        <text x="60" y="75" font-size="14" font-family="sans-serif" font-weight="bold" fill="#3d3126" text-anchor="middle">${text}</text>
+      </svg>`
+    )}`;
+
+    const FALLBACK_ASSETS = {
+      'staff_idle': svgUri('#f2a65a', '站立'),
+      'staff_run': svgUri('#f2a65a', '跑动'),
+      'staff_hold': svgUri('#e89448', '抱衣'),
+      'washer_idle': svgUri('#e8e2d5', '空置'),
+      'washer_run': svgUri('#cfe0e8', '清洗中'),
+      'washer_done': svgUri('#b9c997', '完成'),
+      'cloth_dirty_01': svgUri('#c7b99e', '脏卫衣'),
+      'cloth_clean_01': svgUri('#f7d58b', '净卫衣'),
+      'cloth_folded_01': svgUri('#f0c265', '叠好卫衣'),
+    };
+
+    const ASSETS = { ...FALLBACK_ASSETS };
+
+    // 尝试自动探测同级 assets/ 文件夹里的图片
+    const FILE_CANDIDATES = {
+      'staff_idle': './assets/staff_idle.png',
+      'staff_run': './assets/staff_run.png',
+      'staff_hold': './assets/staff_hold.png',
+      'washer_idle': './assets/washer_idle.jpg',
+      'washer_run': './assets/washer_run.jpg',
+      'washer_done': './assets/washer_done.jpg',
+      'cloth_dirty_01': './assets/cloth_dirty_01.png',
+      'cloth_clean_01': './assets/cloth_clean_01.png',
+      'cloth_folded_01': './assets/cloth_folded_01.png',
+    };
+
+    Object.entries(FILE_CANDIDATES).forEach(([key, url]) => {
+      const testImg = new Image();
+      testImg.onload = () => { ASSETS[key] = url; renderSprites(); };
+      testImg.src = url;
+    });
+
+    function handleFiles(files) {
+      let count = 0;
+      Array.from(files).forEach(f => {
+        const k = f.name.replace(/\.[^/.]+$/, '');
+        if (ASSETS.hasOwnProperty(k)) {
+          ASSETS[k] = URL.createObjectURL(f);
+          count++;
+        } else if (k === 'typemachine') {
+          document.getElementById('img-typemachine-bg').src = URL.createObjectURL(f);
+          count++;
+        }
+      });
+      renderSprites();
+      whisper(`已载入 ${count} 张本地手绘素材`);
+    }
+
+    // =========================================================
+    // 2. 修复后的多语种 TTS 朗读（杜绝卡在 dot dot dot）与麦克风跟读录音
+    // =========================================================
+    let currentPaperCard = null;
+    let ttsFallbackTimer = null;
+    let audioCtx = null;
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function detectLang(text) {
+      if (/[\uac00-\ud7af]/.test(text)) return 'ko-KR';
+      if (/[\u3040-\u30ff]/.test(text)) return 'ja-JP';
+      if (/[\u4e00-\u9fa5]/.test(text)) return 'zh-CN';
+      return 'en-US';
+    }
+
+    function playSoftTone(freq = 660) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.22);
+      } catch (e) {}
+    }
+
+    function resetTtsButton() {
+      clearTimeout(ttsFallbackTimer);
+      const btn = document.getElementById('btn-tts');
+      if (btn) btn.textContent = '🔊 听句子发音';
+    }
+
+    function speakPaperText() {
+      if (!currentPaperCard) return;
+      const btn = document.getElementById('btn-tts');
+      const text = currentPaperCard.sentence;
+
+      if (!('speechSynthesis' in window)) {
+        playSoftTone(520);
+        whisper('当前浏览器不支持原生语音合成');
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      clearTimeout(ttsFallbackTimer);
+
+      const utter = new SpeechSynthesisUtterance(text);
+      const targetLang = detectLang(text);
+      utter.lang = targetLang;
+      utter.rate = 0.92;
+
+      const voices = window.speechSynthesis.getVoices();
+      const matchedVoice = voices.find(v => v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase()));
+      if (matchedVoice) utter.voice = matchedVoice;
+
+      btn.textContent = '🔈 朗读中';
+      utter.onend = () => resetTtsButton();
+      utter.onerror = () => resetTtsButton();
+
+      const maxDuration = Math.max(2200, text.length * 260 + 1500);
+      ttsFallbackTimer = setTimeout(() => {
+        window.speechSynthesis.cancel();
+        resetTtsButton();
+      }, maxDuration);
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordedAudioUrl = null;
+    let isRecording = false;
+
+    async function toggleRecordShadowing() {
+      const btnRec = document.getElementById('btn-rec');
+      const btnPlay = document.getElementById('btn-play-rec');
+
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          recordedChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+            if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+            recordedAudioUrl = URL.createObjectURL(blob);
+            btnPlay.style.display = 'flex';
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          btnRec.classList.add('recording');
+          btnRec.textContent = '⏹️ 停止录音';
+        } catch (err) {
+          whisper('无法访问麦克风，请检查浏览器录音权限');
+        }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        btnRec.classList.remove('recording');
+        btnRec.textContent = '🎙️ 重新跟读';
+      }
+    }
+
+    function playUserRecording() {
+      if (!recordedAudioUrl) return;
+      const audio = new Audio(recordedAudioUrl);
+      const btnPlay = document.getElementById('btn-play-rec');
+      btnPlay.textContent = '🔊 播放跟读中';
+      audio.onended = () => { btnPlay.textContent = '▶️ 听我的跟读录音'; };
+      audio.play();
+    }
+
+    // =========================================================
+    // 3. 自由词库 & 前后台共享的【捡到皱纸条】数据存储
+    // =========================================================
+    let userDeck = JSON.parse(localStorage.getItem('lc_crumpled_deck') || 'null') || [
+      {
+        sentence: '막상 시작하려고 하면 자꾸 미루게 되죠, 저도 그래요.',
+        context: '情景：聊起计划好的事总是拖延到最后',
+        words: ['미루다 (推迟)', '막상 (真到那时)']
+      },
+      {
+        sentence: '갑자기 소나기가 와서 놀랐겠어요, 그래도 다행이에요.',
+        context: '情景：雨天躲进店里时的寒暄接话',
+        words: ['소나기 (阵雨)', '다행이다 (幸好)']
+      },
+      {
+        sentence: '오늘은 조금 늦었지만, 천천히 정리해 보려고 해요.',
+        context: '情景：深夜收拾心情重新开始',
+        words: ['천천히 (慢慢地)', '정리하다 (整理)']
+      }
+    ];
+
+    let collectedScraps = JSON.parse(localStorage.getItem('lc_tonight_scraps') || '[]');
+    let printedTickets = JSON.parse(localStorage.getItem('lc_printed_tickets') || '[]');
+
+    function saveDeck() { localStorage.setItem('lc_crumpled_deck', JSON.stringify(userDeck)); }
+    function saveScraps() {
+      localStorage.setItem('lc_tonight_scraps', JSON.stringify(collectedScraps));
+      updateBackOfficeCounters();
+    }
+
+    // =========================================================
+    // 4. 前台营业厅逻辑（角色跟随镜头 + 双机自由洗衣 + 皱纸 3D 折展）
+    // =========================================================
+    let staffPos = { x: 51, y: 72 };
+    let isMoving = false;
+    let holdState = 'none';
+    let tableState = 'none';
+    let foldStep = 0;
+    let hasBasket = false;
+    let activeScrap = null;
+
+    const MAX_ORDERS = 3;
+    let completedCount = 0;
+    let spawnedCount = 0;
+
+    const washers = {
+      1: { state: 'idle', pct: 0, timer: null },
+      2: { state: 'idle', pct: 0, timer: null }
+    };
+
+    function whisper(msg) { document.getElementById('whisper-bar').textContent = msg; }
+
+    function updateShiftHud() {
+      const times = ['01:30', '02:00', '02:30', '03:00'];
+      document.getElementById('shift-pill').textContent = `🌙 ${times[completedCount]} · 今晚 ${completedCount} / ${MAX_ORDERS} 单`;
+    }
+
+    function updateCameraFollow(targetX, targetY) {
+      const offsetX = (50 - targetX) * 0.16;
+      const offsetY = (74 - targetY) * 0.12;
+      const zoom = targetY < 70 ? 1.05 : 1.0;
+      document.getElementById('camera-world').style.transform = `translate(${offsetX}%, ${offsetY}%) scale(${zoom})`;
+    }
+
+    function renderSprites() {
+      [1, 2].forEach(id => {
+        const st = washers[id].state;
+        document.getElementById(`img-washer-${id}`).src = ASSETS[`washer_${st}`];
+        document.getElementById(`washer-${id}`).classList.toggle('running', st === 'run');
+      });
+
+      document.getElementById('btn-put-down').style.display = (holdState !== 'none' && tableState === 'none') ? 'flex' : 'none';
+
+      const sprite = document.getElementById('staff-sprite');
+      const hand = document.getElementById('hand-item');
+      if (holdState === 'dirty') {
+        sprite.src = ASSETS.staff_hold;
+        hand.style.display = 'none';
+      } else {
+        sprite.src = isMoving ? ASSETS.staff_run : ASSETS.staff_idle;
+        if (holdState === 'clean' || holdState === 'folded') {
+          hand.src = holdState === 'clean' ? ASSETS.cloth_clean_01 : ASSETS.cloth_folded_01;
+          hand.style.display = 'block';
+        } else {
+          hand.style.display = 'none';
+        }
+      }
+
+      const tImg = document.getElementById('table-cloth');
+      const tHint = document.getElementById('table-hint');
+      const tSub = document.getElementById('table-subtag');
+      if (tableState === 'none') {
+        tImg.style.display = 'none';
+        tSub.style.display = 'none';
+        tHint.style.display = 'block';
+      } else {
+        tHint.style.display = 'none';
+        tImg.style.display = 'block';
+        tSub.style.display = 'inline-block';
+        if (tableState === 'dirty') {
+          tImg.src = ASSETS.cloth_dirty_01;
+          tSub.textContent = '待洗暂存';
+        } else if (tableState === 'clean') {
+          tImg.src = ASSETS.cloth_clean_01;
+          tSub.textContent = `叠衣 (${foldStep}/2)`;
+        } else {
+          tImg.src = ASSETS.cloth_folded_01;
+          tSub.textContent = '点此结单';
+        }
+      }
+
+      document.getElementById('basket-cloth').src = ASSETS.cloth_dirty_01;
+    }
+
+    let moveTimer = null;
+    function moveTo(tx, ty, cb) {
+      const dx = tx - staffPos.x;
+      const dy = ty - staffPos.y;
+      const dist = Math.hypot(dx, dy);
+      const sprite = document.getElementById('staff-sprite');
+      if (Math.abs(dx) > 0.5) sprite.style.transform = dx > 0 ? 'scaleX(1)' : 'scaleX(-1)';
+
+      isMoving = true;
+      renderSprites();
+      updateCameraFollow(tx, ty);
+
+      const ms = Math.max(150, Math.round(dist * 13));
+      const staffEl = document.getElementById('staff');
+      staffEl.style.transition = `left ${ms}ms linear, top ${ms}ms linear`;
+      staffEl.style.left = `${tx}%`;
+      staffEl.style.top = `${ty}%`;
+      staffEl.style.zIndex = Math.round(ty);
+      staffPos = { x: tx, y: ty };
+
+      clearTimeout(moveTimer);
+      moveTimer = setTimeout(() => {
+        isMoving = false;
+        renderSprites();
+        if (cb) cb();
+      }, ms);
+    }
+
+    document.getElementById('floor-zone').addEventListener('click', (e) => {
+      const r = document.getElementById('camera-world').getBoundingClientRect();
+      const x = Math.max(14, Math.min(86, ((e.clientX - r.left) / r.width) * 100));
+      const y = Math.max(67, Math.min(92, ((e.clientY - r.top) / r.height) * 100));
+      moveTo(x, y);
+    });
+
+    function putDownToTable() {
+      if (holdState === 'none' || tableState !== 'none') return;
+      moveTo(51, 72, () => {
+        tableState = holdState;
+        holdState = 'none';
+        foldStep = 0;
+        renderSprites();
+        whisper('已暂放在整理台上');
+      });
+    }
+
+    function tryDropCrumpledScrap(originLabel, dropX, dropY) {
+      if (activeScrap || userDeck.length === 0) return;
+      if (Math.random() > 0.78) return;
+
+      const card = userDeck[Math.floor(Math.random() * userDeck.length)];
+      activeScrap = { card, originLabel };
+
+      const scrapEl = document.getElementById('dropped-scrap');
+      scrapEl.style.left = `${dropX}%`;
+      scrapEl.style.top = `${dropY}%`;
+      scrapEl.style.display = 'block';
+      playSoftTone(780);
+      whisper(`啪嗒——${originLabel}时，衣兜里掉出了一团皱巴巴的纸条！`);
+    }
+
+    function openCrumpledPaper() {
+      if (!activeScrap) return;
+      currentPaperCard = activeScrap.card;
+
+      document.getElementById('paper-origin').textContent = `📄 ${activeScrap.originLabel}掉出的皱纸条`;
+      document.getElementById('paper-sentence').textContent = currentPaperCard.sentence;
+      document.getElementById('paper-context').textContent = currentPaperCard.context || '';
+      document.getElementById('paper-words').innerHTML = currentPaperCard.words
+        .map(w => `<span class="ink-chip">${w}</span>`).join('');
+
+      recordedAudioUrl = null;
+      document.getElementById('btn-play-rec').style.display = 'none';
+      document.getElementById('btn-rec').textContent = '🎙️ 跟读录音';
+      resetTtsButton();
+
+      const overlay = document.getElementById('paper-overlay');
+      const sheet = document.getElementById('crumpled-sheet');
+      sheet.classList.add('folded-state');
+      overlay.classList.add('open');
+
+      requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.remove('folded-state')));
+    }
+
+    function foldAndKeepPaper() {
+      if (isRecording && mediaRecorder) {
+        mediaRecorder.stop();
+        isRecording = false;
+      }
+      window.speechSynthesis?.cancel();
+      resetTtsButton();
+
+      const overlay = document.getElementById('paper-overlay');
+      const sheet = document.getElementById('crumpled-sheet');
+      sheet.classList.add('folded-state');
+
+      setTimeout(() => {
+        overlay.classList.remove('open');
+        if (activeScrap?.card) {
+          collectedScraps.unshift(activeScrap.card);
+          saveScraps();
+        }
+        activeScrap = null;
+        document.getElementById('dropped-scrap').style.display = 'none';
+        whisper('已沿折痕折好收进口袋（已同步至后台打字机办公桌）');
+      }, 480);
+    }
+
+    function scheduleNightDrop() {
+      if (spawnedCount >= MAX_ORDERS) return;
+      if (!hasBasket) {
+        spawnedCount++;
+        hasBasket = true;
+        document.getElementById('basket-badge').textContent = `🧺 第 ${spawnedCount}/3 篮`;
+        document.getElementById('door-basket').style.display = 'flex';
+        playSoftTone(880);
+        whisper(`叮铃——今晚第 ${spawnedCount} 篮衣物送到了门口`);
+      }
+      if (spawnedCount < MAX_ORDERS) setTimeout(scheduleNightDrop, 6000);
+    }
+
+    function handleBasketClick() {
+      if (!hasBasket) return;
+      if (holdState !== 'none') {
+        whisper('手里正拿着衣物，先放进洗衣机或暂放整理台吧');
+        return;
+      }
+      moveTo(24, 83, () => {
+        hasBasket = false;
+        document.getElementById('door-basket').style.display = 'none';
+        holdState = 'dirty';
+        renderSprites();
+        whisper('抱起了脏卫衣，放进任意一台空闲洗衣机吧');
+      });
+    }
+
+    function handleWasher(id) {
+      const standX = id === 1 ? 34 : 68;
+      moveTo(standX, 68, () => {
+        const w = washers[id];
+        if (holdState === 'dirty') {
+          if (w.state !== 'idle') {
+            whisper('这台洗衣机正在运转，换旁边那台空着的吧');
+            return;
+          }
+          holdState = 'none';
+          w.state = 'run';
+          w.pct = 0;
+          renderSprites();
+          tryDropCrumpledScrap('塞进洗衣机', id === 1 ? 36 : 66, 73);
+
+          const prog = document.getElementById(`prog-${id}`);
+          const bar = prog.querySelector('i');
+          prog.classList.add('show');
+          bar.style.width = '0%';
+
+          w.timer = setInterval(() => {
+            w.pct += 25;
+            bar.style.width = `${w.pct}%`;
+            if (w.pct >= 100) {
+              clearInterval(w.timer);
+              w.state = 'done';
+              prog.classList.remove('show');
+              playSoftTone(980);
+              renderSprites();
+              whisper('✨ 洗衣机洗好了！空手点机门即可取出');
+            }
+          }, 700);
+          return;
+        }
+
+        if (holdState === 'none' && w.state === 'done') {
+          w.state = 'idle';
+          holdState = 'clean';
+          renderSprites();
+          whisper('取出洗净卫衣，拿到中央【整理台】抖开叠好');
+        }
+      });
+    }
+
+    function handleTable() {
+      moveTo(51, 72, () => {
+        if (holdState !== 'none' && tableState === 'none') {
+          tableState = holdState;
+          holdState = 'none';
+          foldStep = 0;
+          renderSprites();
+          whisper(tableState === 'clean' ? '已放在整理台，点两下抖开叠整齐' : '已将衣物暂放在整理台上');
+          return;
+        }
+        if (holdState === 'none' && tableState === 'dirty') {
+          holdState = 'dirty';
+          tableState = 'none';
+          renderSprites();
+          whisper('重新抱起待洗卫衣');
+          return;
+        }
+        if (tableState === 'clean') {
+          foldStep++;
+          if (foldStep === 1) tryDropCrumpledScrap('抖开叠衣服', 59, 80);
+          if (foldStep >= 2) {
+            tableState = 'folded';
+            whisper('卫衣叠得方方正正！再点一下完成本单');
+          }
+          renderSprites();
+          return;
+        }
+        if (tableState === 'folded') {
+          tableState = 'none';
+          completedCount++;
+          updateShiftHud();
+          renderSprites();
+          if (completedCount >= MAX_ORDERS) showClosingReceipt();
+          else whisper(`完成第 ${completedCount} 单！还剩 ${MAX_ORDERS - completedCount} 篮即可打烊`);
+        }
+      });
+    }
+
+    function showClosingReceipt() {
+      const box = document.getElementById('receipt-words');
+      const allWords = collectedScraps.slice(0, 5).flatMap(n => n.words);
+      const uniqueWords = [...new Set(allWords)];
+      box.innerHTML = uniqueWords.length > 0
+        ? uniqueWords.map(w => `<span class="word-pill">${w}</span>`).join('')
+        : '<span style="font-size:12px; opacity:0.65;">今晚安静地完成了三单洗护</span>';
+
+      const modal = document.getElementById('closing-modal');
+      const card = document.getElementById('receipt-card');
+      card.classList.add('folded-state');
+      modal.classList.add('open');
+      requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove('folded-state')));
+    }
+
+    function goBackOfficeToWrite() {
+      const modal = document.getElementById('closing-modal');
+      const card = document.getElementById('receipt-card');
+      card.classList.add('folded-state');
+      setTimeout(() => {
+        modal.classList.remove('open');
+        switchScreen('back');
+        scrollBackPanel(1);
+        openTypewriterModal();
+      }, 450);
+    }
+
+    function startNextNight() {
+      const modal = document.getElementById('closing-modal');
+      const card = document.getElementById('receipt-card');
+      card.classList.add('folded-state');
+      setTimeout(() => {
+        modal.classList.remove('open');
+        completedCount = 0;
+        spawnedCount = 0;
+        updateShiftHud();
+        whisper('新的一晚值班开始，等待门铃响起...');
+        setTimeout(scheduleNightDrop, 900);
+      }, 450);
+    }
+
+    // =========================================================
+    // 5. 前后台切换 & 后台三联工作台交互
+    // =========================================================
+    function switchScreen(target) {
+      document.getElementById('front-screen').classList.toggle('active', target === 'front');
+      document.getElementById('back-screen').classList.toggle('active', target === 'back');
+      if (target === 'back') {
+        updateBackOfficeCounters();
+        scrollBackPanel(1); // 默认落在中区办公桌
+      }
+    }
+
+    function scrollBackPanel(idx) {
+      const carousel = document.getElementById('back-carousel');
+      carousel.scrollTo({ left: idx * window.innerWidth, behavior: 'smooth' });
+    }
+
+    function updateBackOfficeCounters() {
+      document.getElementById('back-scrap-pill').textContent = `📄 口袋里带着 ${collectedScraps.length} 张皱纸条`;
+      document.getElementById('desk-scrap-badge').textContent = `摊开 ${collectedScraps.length} 张捡回的废纸`;
+      document.getElementById('ticket-count-pill').textContent = `待寄 ${printedTickets.length} 张票据`;
+    }
+
+    // 左区：日历水晶磁扣打卡
+    function initCalendar() {
+      const grid = document.getElementById('cal-grid');
+      const checkedDays = JSON.parse(localStorage.getItem('lc_cal_days') || '[1,3,5,9]');
+      grid.innerHTML = Array.from({ length: 28 }, (_, i) => {
+        const d = i + 1;
+        const isChecked = checkedDays.includes(d);
+        return `<div class="cal-day ${isChecked ? 'checked' : ''}" onclick="toggleCalDay(${d}, this)">
+          ${isChecked ? '<span class="crystal-magnet"></span>' : d}
+        </div>`;
+      }).join('');
+    }
+    function toggleCalDay(day, el) {
+      let checkedDays = JSON.parse(localStorage.getItem('lc_cal_days') || '[1,3,5,9]');
+      if (checkedDays.includes(day)) {
+        checkedDays = checkedDays.filter(x => x !== day);
+        el.classList.remove('checked');
+        el.textContent = day;
+      } else {
+        checkedDays.push(day);
+        el.classList.add('checked');
+        el.innerHTML = '<span class="crystal-magnet"></span>';
+        playSoftTone(960);
+      }
+      localStorage.setItem('lc_cal_days', JSON.stringify(checkedDays));
+    }
+
+    // 中区右侧：竖屏打字机写值班日记（直接展示前台捡到的废纸）
+    function openTypewriterModal() {
+      const list = document.getElementById('tw-scraps-list');
+      list.innerHTML = collectedScraps.length === 0
+        ? '<div style="font-size:11px;opacity:0.65;">还没从前台衣物里捡到纸条，先去前台营业厅洗几件衣服吧。</div>'
+        : collectedScraps.map((s, i) => `
+          <div class="mini-crumpled-card" onclick="insertScrapToDiary(${i})" style="cursor:pointer;" title="点击引用到日记">
+            <div style="font-weight:800;margin-bottom:3px;">${s.sentence}</div>
+            <div style="font-size:10px;color:#596b43;font-weight:700;">词汇：${s.words.join(' / ')}</div>
+          </div>
+        `).join('');
+      document.getElementById('typewriter-modal').classList.add('open');
+    }
+    function closeTypewriterModal() { document.getElementById('typewriter-modal').classList.remove('open'); }
+    function insertScrapToDiary(idx) {
+      const s = collectedScraps[idx];
+      if (!s) return;
+      const ta = document.getElementById('diary-input');
+      ta.value += (ta.value ? '\n' : '') + `[纸条摘录] ${s.sentence}\n`;
+      ta.focus();
+    }
+    function printDiaryTicket() {
+      const text = document.getElementById('diary-input').value.trim();
+      if (!text) return;
+      printedTickets.unshift({ date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), text });
+      localStorage.setItem('lc_printed_tickets', JSON.stringify(printedTickets));
+      document.getElementById('diary-input').value = '';
+      playSoftTone(840);
+      updateBackOfficeCounters();
+      closeTypewriterModal();
+      openMailModal();
+    }
+
+    // 中区左侧：邮件装袋台
+    let mailStep = 0;
+    function openMailModal() {
+      mailStep = 0;
+      document.getElementById('mail-stamp').style.display = 'none';
+      document.getElementById('mail-tape').style.display = 'none';
+      const latest = printedTickets[0];
+      document.getElementById('mail-ticket-preview').textContent = latest
+        ? `【${latest.date} 值班票据】${latest.text}`
+        : '暂无新打印的值班日记票据（可先去右侧打字机敲几行字）';
+      document.getElementById('bag-status-text').textContent = '牛皮纸袋（敞口待装入）';
+      document.getElementById('mail-modal').classList.add('open');
+    }
+    function closeMailModal() { document.getElementById('mail-modal').classList.remove('open'); }
+    function stepPutInBag() {
+      mailStep = 1;
+      document.getElementById('bag-status-text').textContent = '票据已折叠装入牛皮纸袋';
+      playSoftTone(620);
+    }
+    function stepAddStampTape() {
+      if (mailStep < 1) { stepPutInBag(); }
+      mailStep = 2;
+      document.getElementById('mail-stamp').style.display = 'grid';
+      document.getElementById('mail-tape').style.display = 'block';
+      document.getElementById('bag-status-text').textContent = '已贴好邮票与封口胶带';
+      playSoftTone(760);
+    }
+    function stepSendMail() {
+      if (mailStep < 2) { stepAddStampTape(); }
+      playSoftTone(980);
+      document.getElementById('bag-status-text').textContent = '✨ 已投入深夜邮筒寄出！';
+      setTimeout(closeMailModal, 700);
+    }
+
+    // 右区：老板内线电话
+    const BOSS_LINES = [
+      '“今晚雨有点大，记得把捡到的纸条顺手记在打字机上。”',
+      '“不用赶时间，两台洗衣机哪台空着就用哪台。”',
+      '“写完的值班票据贴好胶带，明早我会来收。”'
+    ];
+    function ringBossPhone() {
+      playSoftTone(720);
+      document.getElementById('phone-msg').textContent = BOSS_LINES[Math.floor(Math.random() * BOSS_LINES.length)];
+    }
+
+    // =========================================================
+    // 6. 自由词库写字板 CRUD
+    // =========================================================
+    function openDeckModal() { renderDeckList(); document.getElementById('deck-modal').classList.add('open'); }
+    function closeDeckModal() { document.getElementById('deck-modal').classList.remove('open'); }
+    function renderDeckList() {
+      const list = document.getElementById('deck-list');
+      list.innerHTML = userDeck.length === 0
+        ? '<div style="text-align:center;opacity:0.6;padding:20px;font-size:12px;">写字板为空，在下方添加句子塞进口袋库</div>'
+        : userDeck.map((item, idx) => `
+          <div class="deck-item">
+            <div>
+              <div style="font-weight:800;margin-bottom:3px;">${item.sentence}</div>
+              <div style="color:#6e5d4f;margin-bottom:2px;">${item.context || ''}</div>
+              <div style="color:#4b6332;font-weight:700;">词汇：${item.words.join(' / ')}</div>
+            </div>
+            <button class="del-btn" onclick="deleteDeckItem(${idx})">删</button>
+          </div>
+        `).join('');
+    }
+    function addDeckItem() {
+      const s = document.getElementById('in-sentence').value.trim();
+      const c = document.getElementById('in-context').value.trim();
+      const w = document.getElementById('in-words').value.trim();
+      if (!s) return;
+      userDeck.unshift({
+        sentence: s,
+        context: c,
+        words: w ? w.split(/[,，]/).map(x => x.trim()).filter(Boolean) : ['日常收藏']
+      });
+      saveDeck();
+      document.getElementById('in-sentence').value = '';
+      document.getElementById('in-context').value = '';
+      document.getElementById('in-words').value = '';
+      renderDeckList();
+    }
+    function deleteDeckItem(idx) {
+      userDeck.splice(idx, 1);
+      saveDeck();
+      renderDeckList();
+    }
+
+    // 初始化启动
+    initCalendar();
+    updateShiftHud();
+    updateBackOfficeCounters();
+    renderSprites();
+    setTimeout(scheduleNightDrop, 800);
+  </script>
 </body>
 </html>
