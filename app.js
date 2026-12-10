@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'laundry_club_save_v10';
+const STORAGE_KEY = 'laundry_club_save_v11';
 
 function getTodayStr() {
   const now = new Date();
@@ -10,7 +10,6 @@ function getCurrentClockStr() {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
-// 寄邮件资产路径（与 assets/ 文件夹完全一致）
 const STAMP_CATALOG = [
   { id: 'mountain', name: '山峦邮票', short: '山峦', img: './assets/stamp01.png' },
   { id: 'coffee', name: '咖啡邮票', short: '咖啡', img: './assets/stamp02.png' },
@@ -24,7 +23,6 @@ const SLIP_IN_FRAMES = ['./assets/bag_open.png', './assets/slip_in_01.png', './a
 const TAPE_FRAMES = ['./assets/tape01.png', './assets/tape02.png', './assets/tape03.png'];
 const TYPEWRITER_TEAR_FRAMES = ['./assets/type2.png', './assets/type3.png', './assets/type5.png', './assets/type6.png', './assets/typemachine.png', './assets/type.png'];
 
-// 科学间隔复习情景电话卡片（三位不同头像首字母与文案的客人）
 const PHONE_REVIEW_CARDS = [
   {
     id: 'rev_annie',
@@ -37,7 +35,7 @@ const PHONE_REVIEW_CARDS = [
       '네, 저녁 7시까지 깔끔하게 포장해 둘게요.'
     ],
     awakenedCount: 0,
-    nextReviewAt: 0 // 0 表示尚未唤醒，最高优先级
+    nextReviewAt: 0
   },
   {
     id: 'rev_leo',
@@ -67,7 +65,6 @@ const PHONE_REVIEW_CARDS = [
   }
 ];
 
-// 艾宾浩斯科学复习间隔（毫秒：1分钟 -> 10分钟 -> 1小时 -> 1天）
 const SPACED_INTERVALS_MS = [60 * 1000, 10 * 60 * 1000, 60 * 60 * 1000, 24 * 60 * 60 * 1000];
 
 const TYPING_CATEGORIES = [
@@ -115,19 +112,18 @@ const state = {
     chatReactionSecHistory: [],
     totalOrdersServed: 0
   },
-  // 前台电话营业与科学复习状态
   isBusinessOpen: false,
   isCallRinging: false,
   isCallConnected: false,
   frontPageStaySec: 0,
-  nextCallDelaySec: 3, // 开启营业后首次来电短延迟，之后根据停留时间与复习间隔调度
+  nextCallDelaySec: 2,
   reviewCards: PHONE_REVIEW_CARDS.map(c => ({ ...c })),
   activeReviewCard: null,
   savedReplyHistoryIdx: 0,
   currentUserReplyDraft: '',
-  activeDrawerTool: 'none', // 'none' | 'pencil' | 'enter'
+  activeDrawerTool: 'none',
+  drawerHeightPct: 54,
   callOpenedAt: 0,
-  // 后台状态
   officeZone: 1,
   typingCategoryIdx: 0,
   typingIdx: 0,
@@ -267,10 +263,8 @@ function completeStaffOnboarding() {
 }
 
 // =========================================================
-// 前台 1~7 步：营业开关 + 科学复习来电调度 + 气泡/铅笔/Enter全动画
+// 前台：营业开关 + 科学间隔来电 + 不变形气泡 + 可拖动抽屉
 // =========================================================
-
-// 筛选当前科学复习队列（未唤醒卡片优先，其次到期复习卡片）
 function getDueReviewCards() {
   const now = Date.now();
   const unawakened = state.reviewCards.filter(c => c.awakenedCount === 0);
@@ -286,7 +280,6 @@ function updateDueReviewBadge() {
   if (bubbleNum) bubbleNum.textContent = Math.max(1, dueList.length);
 }
 
-// 1｜右上角 开始营业 (开始按钮.png) / 暂停 (暂停按钮.png)
 function toggleBusinessState() {
   SoundFX.softGearTick();
   state.isBusinessOpen = !state.isBusinessOpen;
@@ -298,7 +291,7 @@ function toggleBusinessState() {
     if (img) img.src = './assets/暂停按钮.png';
     if (fallback) fallback.textContent = '⏸';
     state.frontPageStaySec = 0;
-    state.nextCallDelaySec = 2; // 刚点开始营业时 2 秒内迎来首通电话，之后拉长随机间隔
+    state.nextCallDelaySec = 2;
     showToast('▶ 开始营业，留意柜台电话来电');
   } else {
     if (img) img.src = './assets/开始按钮.png';
@@ -308,14 +301,13 @@ function toggleBusinessState() {
   }
 }
 
-// 前台停留时间监测器：仅在营业中、停留在前台页、且未在通话时累计，按科学间隔触发来电
 setInterval(() => {
   const frontScreen = document.getElementById('screen-front-desk');
   const isOnFront = frontScreen && frontScreen.classList.contains('active');
   if (!state.isBusinessOpen || !isOnFront || state.isCallRinging || state.isCallConnected) return;
 
   const dueList = getDueReviewCards();
-  if (dueList.length === 0) return; // 所有待复习卡片均已唤醒且未到下次遗忘临界点，安静不打扰
+  if (dueList.length === 0) return;
 
   state.frontPageStaySec += 1;
   if (state.frontPageStaySec >= state.nextCallDelaySec) {
@@ -325,11 +317,9 @@ setInterval(() => {
 
 let ringSoundLoopTimer = null;
 
-// 2 & 3｜触发随机来客电话：优先抽取未唤醒卡片，展示数字泡泡，按“晃一下—停一下—晃一下”抖动
 function triggerIncomingReviewCall(dueList) {
   if (state.isCallRinging || state.isCallConnected) return;
 
-  // 优先从最需要唤醒的卡片中抽取
   const topCandidates = dueList.slice(0, Math.min(2, dueList.length));
   const picked = topCandidates[Math.floor(Math.random() * topCandidates.length)];
   state.activeReviewCard = picked;
@@ -346,7 +336,6 @@ function triggerIncomingReviewCall(dueList) {
   }
   if (rig) rig.classList.add('ringing');
 
-  // 配合抖动节奏播放提示铃声
   SoundFX.pagerChirp();
   clearInterval(ringSoundLoopTimer);
   ringSoundLoopTimer = setInterval(() => {
@@ -361,13 +350,12 @@ function stopPhoneRinging() {
   if (rig) rig.classList.remove('ringing');
 }
 
-// 4｜点电话或点泡泡 → 泡泡先放大回弹再缩没；电话停止抖动铃声停；画面虚化 + 点点(screen)；客户气泡模糊弹出打字展开
 let customerTypeTimer = null;
 
 function answerIncomingCall() {
   if (!state.isCallRinging || !state.activeReviewCard) {
     if (!state.isBusinessOpen) showToast('先点击右上角「▶」开始营业');
-    else showToast('当前没有来电，稍等片刻或前往后台整理');
+    else showToast('当前没有来电，稍等片刻');
     return;
   }
 
@@ -379,14 +367,12 @@ function answerIncomingCall() {
   state.savedReplyHistoryIdx = 0;
   state.currentUserReplyDraft = '';
 
-  // 1) 红色泡泡先放大回弹，再缩没
   const bubble = document.getElementById('phone-red-bubble');
   if (bubble) {
     bubble.classList.add('pop-vanish');
     setTimeout(() => { bubble.style.display = 'none'; }, 420);
   }
 
-  // 2) 准备客户信息与气泡初始状态
   const card = state.activeReviewCard;
   document.getElementById('cust-avatar-circle').textContent = card.avatarChar;
   document.getElementById('cust-avatar-name').textContent = card.customerName;
@@ -396,30 +382,34 @@ function answerIncomingCall() {
   const custText = document.getElementById('cust-typed-text');
   const custTime = document.getElementById('cust-msg-time');
 
-  custRow.classList.remove('emerged');
+  custRow.classList.remove('emerged', 'shifted-up');
   custDots.style.display = 'flex';
   custText.style.display = 'none';
   custText.textContent = '';
   custTime.style.display = 'none';
 
-  // 重置我方气泡与底部工具栏
+  // 重置我方气泡（含直接打字输入框）
   const myRow = document.getElementById('my-reply-bubble-row');
   const myBubble = document.getElementById('my-reply-bubble');
+  const directInput = document.getElementById('my-bubble-direct-input');
   myRow.style.display = 'none';
   myRow.classList.remove('shifted-up');
-  myBubble.className = 'my-reply-bubble state-dots';
-  document.getElementById('img-my-bubble-bg').src = './assets/我的泡泡.png';
+  myBubble.className = 'my-reply-bubble sketch-bubble-right state-dots';
   document.getElementById('my-bubble-dots').style.display = 'flex';
   document.getElementById('my-bubble-expanded').style.display = 'none';
-  document.getElementById('my-reply-preview-text').textContent = '';
+  if (directInput) directInput.value = '';
 
+  // 重置底部抽屉与胶囊框
   const dock = document.getElementById('tool-switcher-dock');
+  const drawer = document.getElementById('bottom-hand-drawer');
   dock.style.display = 'none';
-  dock.classList.remove('dock-raised');
+  dock.classList.remove('hidden-at-top');
+  dock.style.bottom = '9%';
   document.getElementById('tool-active-slider').className = 'tool-active-slider';
-  document.getElementById('bottom-hand-drawer').classList.remove('open');
+  drawer.classList.remove('open', 'expanded-full');
+  drawer.style.height = '54%';
+  drawer.style.transform = 'translateY(105%)';
 
-  // 3) 画面慢慢虚化，客户头像与气泡模糊虚化弹出往上变清晰
   const overlay = document.getElementById('call-dialogue-overlay');
   overlay.classList.add('open');
   requestAnimationFrame(() => {
@@ -429,7 +419,6 @@ function answerIncomingCall() {
     });
   });
 
-  // 4) 先跳动三个点 950ms，随后点消失、文字像打字一样逐字出现并展开泡泡，右下角显示时间
   clearInterval(customerTypeTimer);
   setTimeout(() => {
     if (!state.isCallConnected) return;
@@ -446,18 +435,17 @@ function answerIncomingCall() {
         custTime.textContent = getCurrentClockStr();
         custTime.style.display = 'block';
 
-        // 5) 我方红色气泡 (我的泡泡.png) 带 “・・・” 弹入
         setTimeout(() => {
           if (!state.isCallConnected) return;
           SoundFX.softGearTick();
           myRow.style.display = 'block';
-        }, 320);
+        }, 300);
       }
     }, 45);
-  }, 950);
+  }, 900);
 }
 
-// 6｜点 ・・・ 代表回复：气泡轻压回弹 -> 三个点收起，变成麦克风+时间，气泡变宽(我的气泡.png) -> 右下角出现白色框框(铅笔+enter)
+// 点 ・・・ 展开我方红色长气泡（带直接打字输入框 + 右侧麦克风）
 function handleMyBubbleClick() {
   const myBubble = document.getElementById('my-reply-bubble');
   if (!myBubble.classList.contains('state-dots')) return;
@@ -468,75 +456,96 @@ function handleMyBubbleClick() {
   setTimeout(() => {
     myBubble.classList.remove('press-bounce', 'state-dots');
     myBubble.classList.add('state-wide');
-    document.getElementById('img-my-bubble-bg').src = './assets/我的气泡.png';
     document.getElementById('my-bubble-dots').style.display = 'none';
     document.getElementById('my-msg-time').textContent = getCurrentClockStr();
     document.getElementById('my-bubble-expanded').style.display = 'flex';
 
-    // 右下角出现白色框框 + 铅笔 + enter
+    const directInput = document.getElementById('my-bubble-direct-input');
+    if (directInput) directInput.focus();
+
     const dock = document.getElementById('tool-switcher-dock');
     dock.style.display = 'flex';
-  }, 240);
+    dock.style.bottom = '9%';
+  }, 220);
 }
 
-// 点击铅笔.png：白色框框上移 + 选铅笔.png从右往左滑入 + 铅笔窗口往上浮现内容
+// 同步我方气泡输入框与铅笔抽屉输入框的文字
+function syncUserReplyText(val) {
+  state.currentUserReplyDraft = val;
+  const bubbleIn = document.getElementById('my-bubble-direct-input');
+  const pencilIn = document.getElementById('pencil-new-reply-input');
+  if (bubbleIn && bubbleIn.value !== val) bubbleIn.value = val;
+  if (pencilIn && pencilIn.value !== val) pencilIn.value = val;
+}
+
+function setDrawerHeightState(heightPct) {
+  const drawer = document.getElementById('bottom-hand-drawer');
+  const dock = document.getElementById('tool-switcher-dock');
+  const custRow = document.getElementById('customer-bubble-row');
+  const myRow = document.getElementById('my-reply-bubble-row');
+
+  state.drawerHeightPct = heightPct;
+  drawer.style.height = `${heightPct}%`;
+  drawer.style.transform = 'translateY(0%)';
+  drawer.classList.add('open');
+
+  // 如果拉到最上面（>= 78%），让白色框框直接消失，提供最大空间
+  if (heightPct >= 78) {
+    drawer.classList.add('expanded-full');
+    dock.classList.add('hidden-at-top');
+    custRow.classList.add('shifted-up');
+    myRow.classList.add('shifted-up');
+  } else {
+    drawer.classList.remove('expanded-full');
+    dock.classList.remove('hidden-at-top');
+    dock.style.bottom = `${heightPct + 3}%`;
+    custRow.classList.add('shifted-up');
+    myRow.classList.add('shifted-up');
+  }
+}
+
 function openPencilDrawer() {
   if (!state.activeReviewCard) return;
   SoundFX.parchmentRustle();
 
-  const drawer = document.getElementById('bottom-hand-drawer');
-  const dock = document.getElementById('tool-switcher-dock');
   const slider = document.getElementById('tool-active-slider');
-  const myRow = document.getElementById('my-reply-bubble-row');
   const pencilView = document.getElementById('drawer-view-pencil');
   const enterView = document.getElementById('drawer-view-enter');
 
-  // 填充当前卡片保存的回复
   const card = state.activeReviewCard;
   document.getElementById('pencil-saved-reply-text').textContent = card.savedReply;
   document.getElementById('pencil-new-reply-input').value = state.currentUserReplyDraft || '';
 
-  // 整体上移 + 滑块从右往左移动到铅笔位置
-  dock.classList.add('dock-raised');
-  myRow.classList.add('shifted-up');
   slider.classList.remove('active-enter');
   slider.classList.add('active-pencil');
 
   enterView.style.display = 'none';
   pencilView.style.display = 'flex';
-  drawer.classList.add('open');
+  setDrawerHeightState(54);
   state.activeDrawerTool = 'pencil';
 }
 
-// 点击 enter.png：若已打开铅笔窗口则窗口保持位置，仅滑块移到右侧且 Enter 内容逐渐弹出往上；自动高亮对照词/字 (#D7E3C2 底 + #289658 字)
 function openEnterCompareDrawer() {
   if (!state.activeReviewCard) return;
   SoundFX.mechKeySwitch(true);
 
   const drawer = document.getElementById('bottom-hand-drawer');
-  const dock = document.getElementById('tool-switcher-dock');
   const slider = document.getElementById('tool-active-slider');
-  const myRow = document.getElementById('my-reply-bubble-row');
   const pencilView = document.getElementById('drawer-view-pencil');
   const enterView = document.getElementById('drawer-view-enter');
 
   const card = state.activeReviewCard;
   const prevText = card.savedReply;
-  // 若用户未手动输入新文本，则以备用变体或当前草稿演示对照效果
   const currText = state.currentUserReplyDraft.trim() || (card.altReplies && card.altReplies[1]) || prevText;
-  state.currentUserReplyDraft = currText;
-  document.getElementById('my-reply-preview-text').textContent = currText;
+  syncUserReplyText(currText);
 
-  // 生成对照高亮 HTML（命中相同词语或连续字块：底部 #D7E3C2，文字 #289658）
   const { prevHtml, currHtml, matchRatio } = buildWordMatchDiffHtml(prevText, currText);
   document.getElementById('compare-prev-highlighted').innerHTML = prevHtml;
   document.getElementById('compare-curr-highlighted').innerHTML = currHtml;
   document.getElementById('enter-feedback-hint').textContent = matchRatio >= 0.4
     ? '核心表达命中！语气自然可以直接回复'
-    : '已标出相同词块，可继续微调或直接保存';
+    : '已标出相同词块，可微调或直接保存';
 
-  dock.classList.add('dock-raised');
-  myRow.classList.add('shifted-up');
   slider.classList.remove('active-pencil');
   slider.classList.add('active-enter');
 
@@ -547,17 +556,77 @@ function openEnterCompareDrawer() {
   enterView.classList.add('content-float-up');
 
   if (!drawer.classList.contains('open')) {
-    drawer.classList.add('open');
+    setDrawerHeightState(54);
   }
   state.activeDrawerTool = 'enter';
 }
 
-// 词块与连续字符命中高亮算法（相同词语/字底部 #D7E3C2，文字 #289658）
-function buildWordMatchDiffHtml(prevStr, currStr) {
-  const cleanPrevWords = prevStr.split(/\s+/).filter(Boolean);
-  const cleanCurrWords = currStr.split(/\s+/).filter(Boolean);
+// 底部抽屉自由上下拖动（往上拉到顶隐藏白色框框，往下拖到底相当于返回）
+(function bindBottomDrawerFreeDrag() {
+  const dragZone = document.getElementById('drawer-drag-zone');
+  const drawer = document.getElementById('bottom-hand-drawer');
+  const dock = document.getElementById('tool-switcher-dock');
+  if (!dragZone || !drawer) return;
 
-  // 提取公共词根/连续2字以上子串
+  let startX = 0, startY = 0, startHeightPct = 54, dragging = false;
+
+  const onStart = (clientX, clientY) => {
+    if (!drawer.classList.contains('open')) return;
+    dragging = true;
+    startX = clientX;
+    startY = clientY;
+    startHeightPct = state.drawerHeightPct || 54;
+    drawer.style.transition = 'none';
+    dock.style.transition = 'none';
+  };
+
+  const onMove = (clientX, clientY) => {
+    if (!dragging) return;
+    const { dy } = getStageDelta(startX, startY, clientX, clientY);
+    const stageH = window.innerHeight > window.innerWidth ? window.innerWidth : window.innerHeight;
+    // dy < 0 表示向上拖动，高度增加；dy > 0 表示向下拖动，高度减小
+    const deltaPct = (-dy / Math.max(200, stageH)) * 100;
+    const nextPct = Math.max(12, Math.min(92, startHeightPct + deltaPct));
+
+    drawer.style.height = `${nextPct}%`;
+    if (nextPct >= 76) {
+      dock.classList.add('hidden-at-top');
+    } else {
+      dock.classList.remove('hidden-at-top');
+      dock.style.bottom = `${nextPct + 3}%`;
+    }
+    state.drawerHeightPct = nextPct;
+  };
+
+  const onEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    drawer.style.transition = '';
+    dock.style.transition = '';
+
+    // 往下拖到底（< 32%）：直接关闭抽屉，相当于返回
+    if (state.drawerHeightPct < 32) {
+      closeBottomDrawer();
+    } else if (state.drawerHeightPct >= 74) {
+      // 往上拉到顶：吸顶全屏展开，白色框框直接消失
+      setDrawerHeightState(90);
+    } else {
+      // 回弹至标准半屏高度
+      setDrawerHeightState(54);
+    }
+  };
+
+  dragZone.addEventListener('touchstart', (e) => onStart(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  window.addEventListener('touchmove', (e) => { if (dragging) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  window.addEventListener('touchend', onEnd);
+
+  // 兼容电脑鼠标拖拽调试
+  dragZone.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+  window.addEventListener('mousemove', (e) => { if (dragging) onMove(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', onEnd);
+})();
+
+function buildWordMatchDiffHtml(prevStr, currStr) {
   const commonSubstrings = new Set();
   for (let i = 0; i < prevStr.length; i++) {
     for (let len = 2; len <= Math.min(8, prevStr.length - i); len++) {
@@ -567,31 +636,31 @@ function buildWordMatchDiffHtml(prevStr, currStr) {
       }
     }
   }
-
-  // 优先按最长公共片段包裹高亮标签
   const sortedSubs = [...commonSubstrings].sort((a, b) => b.length - a.length);
   function highlightByLongestSub(text) {
     if (sortedSubs.length === 0) return text;
-    // 找到最长的公共核心词进行标记
     const bestSub = sortedSubs[0].trim();
     if (!bestSub) return text;
     const escaped = bestSub.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return text.replace(new RegExp(escaped, 'g'), `<span class="word-match-highlight">${bestSub}</span>`);
   }
-
-  const prevHtml = highlightByLongestSub(prevStr);
-  const currHtml = highlightByLongestSub(currStr);
   const ratio = sortedSubs.length > 0 ? Math.min(1, sortedSubs[0].length / Math.max(1, prevStr.length)) : 0;
-  return { prevHtml, currHtml, matchRatio: ratio };
+  return { prevHtml: highlightByLongestSub(prevStr), currHtml: highlightByLongestSub(currStr), matchRatio: ratio };
 }
 
 function closeBottomDrawer() {
   SoundFX.softReturnWood();
-  document.getElementById('bottom-hand-drawer').classList.remove('open');
-  document.getElementById('tool-switcher-dock').classList.remove('dock-raised');
+  const drawer = document.getElementById('bottom-hand-drawer');
+  const dock = document.getElementById('tool-switcher-dock');
+  drawer.classList.remove('open', 'expanded-full');
+  drawer.style.transform = 'translateY(105%)';
+  dock.classList.remove('hidden-at-top');
+  dock.style.bottom = '9%';
+  document.getElementById('customer-bubble-row').classList.remove('shifted-up');
   document.getElementById('my-reply-bubble-row').classList.remove('shifted-up');
   document.getElementById('tool-active-slider').className = 'tool-active-slider';
   state.activeDrawerTool = 'none';
+  state.drawerHeightPct = 54;
 }
 
 function showPreviousSavedReply() {
@@ -602,23 +671,17 @@ function showPreviousSavedReply() {
   document.getElementById('pencil-saved-reply-text').textContent = list[state.savedReplyHistoryIdx];
 }
 
-function syncUserReplyText(val) {
-  state.currentUserReplyDraft = val;
-  document.getElementById('my-reply-preview-text').textContent = val;
-}
-
 function saveNewReplyFromPencil() {
   if (!state.activeReviewCard) return;
   const val = document.getElementById('pencil-new-reply-input').value.trim();
   if (val) {
-    state.currentUserReplyDraft = val;
-    document.getElementById('my-reply-preview-text').textContent = val;
+    syncUserReplyText(val);
     if (!state.activeReviewCard.altReplies.includes(val)) {
       state.activeReviewCard.altReplies.unshift(val);
     }
     state.activeReviewCard.savedReply = val;
     saveProgress();
-    showToast('✓ 新回复已保存');
+    showToast('✓ 已保存');
   }
   closeBottomDrawer();
 }
@@ -628,22 +691,21 @@ function copyTextToClipboard(elId, isInput = false) {
   if (!el) return;
   const txt = isInput ? el.value : el.textContent;
   if (navigator.clipboard && txt) navigator.clipboard.writeText(txt).catch(() => {});
-  showToast('📋 已复制文本');
+  showToast('📋 已复制');
 }
 
 function copyPromptCommand() {
   const cmd = `请帮我为这句话提供2个更地道的日常回复：${state.activeReviewCard ? state.activeReviewCard.customerLine : ''}`;
   if (navigator.clipboard) navigator.clipboard.writeText(cmd).catch(() => {});
-  showToast('📋 已复制替换句式指令');
+  showToast('📋 已复制指令');
 }
 
 function copyCheckCommand() {
   const cmd = `原句：${state.activeReviewCard?.savedReply || ''} / 我的回复：${state.currentUserReplyDraft || ''}，这样说自然吗？`;
   if (navigator.clipboard) navigator.clipboard.writeText(cmd).catch(() => {});
-  showToast('📋 已复制核对指令');
+  showToast('📋 已复制指令');
 }
 
-// 语音输入与麦克风录音切换
 let voiceRecActive = false;
 let voiceRecorder = null;
 function toggleVoiceReplyInput() {
@@ -662,7 +724,6 @@ function toggleVoiceReplyInput() {
       voiceRecorder.start();
       voiceRecActive = true;
       btn.classList.add('recording');
-      showToast('🎙️ 正在聆听你的回复...');
     }).catch(() => showToast('请允许浏览器访问麦克风'));
   } else {
     if (voiceRecorder) voiceRecorder.stop();
@@ -671,7 +732,6 @@ function toggleVoiceReplyInput() {
   }
 }
 
-// 在 Enter 界面点「保存」：完成本条卡片唤醒，推进艾宾浩斯下次复习时间
 function confirmAndCompleteReview() {
   if (state.activeReviewCard) {
     const elapsedSec = Math.max(1, (Date.now() - state.callOpenedAt) / 1000);
@@ -689,11 +749,10 @@ function confirmAndCompleteReview() {
     saveProgress();
   }
   SoundFX.brassCoinChime();
-  showToast('✨ 本条情景已唤醒！金币 +15');
+  showToast('✨ 已保存并完成复习！金币 +15');
   hangUpAndReturnToScene();
 }
 
-// 7｜点空白处挂断，画面拉回实景，回到第 2 步等待下一次科学间隔来电
 function handleCallOverlayBlankClick(e) {
   if (e.target.id === 'call-dialogue-overlay' || e.target.id === 'call-chat-canvas') {
     hangUpAndReturnToScene();
@@ -715,7 +774,6 @@ function hangUpAndReturnToScene() {
     state.isCallConnected = false;
     state.activeReviewCard = null;
     state.frontPageStaySec = 0;
-    // 设置下一次随机间隔（8~16秒），避免连续轰炸来电
     state.nextCallDelaySec = 8 + Math.floor(Math.random() * 9);
     updateDueReviewBadge();
   }, 380);
