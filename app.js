@@ -847,6 +847,53 @@ function openPhoneMessageSheet() {
   document.getElementById('phone-msg-overlay').classList.add('open');
 }
 function closePhoneMessageSheet() { SoundFX.softReturnWood(); document.getElementById('phone-msg-overlay').classList.remove('open'); }
+// 绑定老板内线电话面板的自由上下滑动（下滑挂断 / 上拉展开）
+(function bindBossPhoneDrawerSwipe() {
+  const sheet = document.getElementById('phone-msg-sheet');
+  if (!sheet) return;
+  let startX = 0, startY = 0, curDy = 0, dragging = false;
+
+  sheet.addEventListener('touchstart', (e) => {
+    dragging = true;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    curDy = 0;
+    sheet.style.transition = 'none'; // 跟手拖动时关闭过渡延迟
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (e) => {
+    if (!dragging) return;
+    const { dy } = getStageDelta(startX, startY, e.touches[0].clientX, e.touches[0].clientY);
+    curDy = dy;
+    if (dy > 0) {
+      // 向下滑动：抽屉跟着往下沉，准备挂断
+      sheet.style.transform = `translateY(${dy}px)`;
+    } else {
+      // 向上滑动：抽屉平滑拉高（最高到 92%）
+      const extraPct = Math.min(14, (-dy / 300) * 14);
+      sheet.style.height = `${78 + extraPct}%`;
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchend', () => {
+    if (!dragging) return;
+    dragging = false;
+    sheet.style.transition = ''; // 恢复平滑动画
+
+    if (curDy > 75) {
+      // 向下滑超过 75px -> 挂断电话并复位
+      closePhoneMessageSheet();
+      setTimeout(() => {
+        sheet.style.transform = 'translateY(0px)';
+        sheet.style.height = '78%';
+      }, 300);
+    } else {
+      // 未达到挂断阈值 -> 弹性回位
+      sheet.style.transform = 'translateY(0px)';
+      sheet.style.height = curDy < -50 ? '90%' : '78%';
+    }
+  });
+})();
 function openManifestoBoard() { SoundFX.parchmentRustle(); document.getElementById('custom-manifesto-input').value = state.customManifesto; document.getElementById('manifesto-board-overlay').classList.add('open'); }
 function closeManifestoBoard() { document.getElementById('manifesto-board-overlay').classList.remove('open'); }
 function saveCustomManifesto() {
