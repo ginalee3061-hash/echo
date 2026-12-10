@@ -66,32 +66,29 @@
   <!-- ==================== 2. 首页 1：前台电话情景复习场景 ==================== -->
   <section id="screen-front-desk" class="screen landscape-stage">
     <div class="front-desk-scene" id="front-desk-scene">
-      <!-- 实景底图（匹配你的前台背景图，支持 前台bg.png / 柜台bg.png 兜底暖色调） -->
       <img class="front-scene-bg" src="./assets/前台bg.png" onerror="this.onerror=null; this.src='./assets/中区bg.png';" alt="前台实景" />
 
-      <!-- 左上角：回后台办公室入口 + 待复习队列微提示 -->
+      <!-- 左上角：回后台办公室入口 + 待复习队列 -->
       <div class="front-top-left-bar">
         <button class="front-glass-pill" onclick="SoundFX.bistroChairSlide(); returnToBackOfficeFromFront()">
           🚪 后台办公室
         </button>
         <div id="review-queue-pill" class="front-glass-pill" style="cursor:default;">
-          📞 待唤醒复习：<b id="due-review-count">3</b>
+          📞 待唤醒：<b id="due-review-count">3</b>
         </div>
       </div>
 
-      <!-- 1｜右上角：开始营业 (开始按钮.png) / 暂停营业 (暂停按钮.png) -->
+      <!-- 1｜右上角：开始营业 / 暂停营业 -->
       <button id="btn-toggle-business" class="front-business-toggle-btn" onclick="toggleBusinessState()" title="开始/暂停营业">
         <img id="img-business-toggle" src="./assets/开始按钮.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" alt="开始营业" />
         <span class="fallback-play-badge" style="display:none;">▶</span>
       </button>
 
-      <!-- 3｜柜台上的前台电话 (前台电话.png) + 声波特效 + 红色数字泡泡 (客户消息.png) -->
+      <!-- 3｜柜台上的前台电话（坐标已往下调整至 top: 58.5%） -->
       <div id="front-phone-rig" class="front-phone-rig" onclick="answerIncomingCall()">
-        <!-- 声波扩散环 -->
         <div class="phone-sound-wave wave-1"></div>
         <div class="phone-sound-wave wave-2"></div>
 
-        <!-- 红色未接/待复习数字泡泡 (Ellipse 6 / 客户消息.png) -->
         <div id="phone-red-bubble" class="phone-red-bubble" style="display:none;">
           <img src="./assets/客户消息.png" onerror="this.style.display='none';" alt="" />
           <span id="phone-bubble-num">1</span>
@@ -102,49 +99,42 @@
 
       <!-- ==================== 4~7｜接通电话后的虚化情景对话遮罩层 ==================== -->
       <div id="call-dialogue-overlay" class="call-dialogue-overlay" onclick="handleCallOverlayBlankClick(event)">
-        <!-- 虚化底层 (虚化.png) + 屏幕混合模式点阵层 (点点.png, mix-blend-mode: screen) -->
         <img class="call-blur-layer" src="./assets/虚化.png" onerror="this.style.display='none';" alt="" />
         <img class="call-dots-screen-layer" src="./assets/点点.png" onerror="this.style.display='none';" alt="" />
 
-        <!-- 对话主舞台（点击空白处挂断） -->
         <div class="call-chat-canvas" id="call-chat-canvas">
 
-          <!-- 左侧：客户头像首字母 + 名字 + 客户气泡 (客户气泡.png) -->
+          <!-- 左侧：客户头像首字母 + 名字 + 客户气泡（九宫格切片不变形展开） -->
           <div id="customer-bubble-row" class="customer-bubble-row">
             <div class="customer-avatar-col">
               <div id="cust-avatar-circle" class="cust-avatar-circle">A</div>
               <div id="cust-avatar-name" class="cust-avatar-name">Annie</div>
             </div>
 
-            <div id="customer-speech-bubble" class="customer-speech-bubble">
-              <img class="bubble-bg-art" src="./assets/客户气泡.png" onerror="this.style.display='none';" alt="" />
+            <div id="customer-speech-bubble" class="customer-speech-bubble sketch-bubble-left">
               <div class="customer-bubble-inner">
-                <!-- 先是三个跳动的点 -->
                 <div id="cust-typing-dots" class="typing-dots-row">
                   <span></span><span></span><span></span>
                 </div>
-                <!-- 点消失后逐字打字出现 -->
                 <div id="cust-typed-text" class="cust-typed-text" style="display:none;"></div>
                 <div id="cust-msg-time" class="bubble-time-stamp" style="display:none;">11:20</div>
               </div>
             </div>
           </div>
 
-          <!-- 右侧：我方气泡 (我的泡泡.png -> 我的气泡.png) -->
+          <!-- 右侧：我方红色气泡（展开后可直接在气泡内打字 + 右侧麦克风） -->
           <div id="my-reply-bubble-row" class="my-reply-bubble-row" style="display:none;">
-            <div id="my-reply-bubble" class="my-reply-bubble state-dots" onclick="event.stopPropagation(); handleMyBubbleClick()">
-              <img id="img-my-bubble-bg" class="bubble-bg-art" src="./assets/我的泡泡.png" onerror="this.style.display='none';" alt="" />
-
+            <div id="my-reply-bubble" class="my-reply-bubble sketch-bubble-right state-dots" onclick="event.stopPropagation(); handleMyBubbleClick()">
               <!-- 初始态：三个跳动的点 -->
               <div id="my-bubble-dots" class="typing-dots-row white-dots">
                 <span></span><span></span><span></span>
               </div>
 
-              <!-- 展开态：时间 + 用户当前输入/录音转写内容 + 右侧麦克风图标 (麦克风.png) -->
+              <!-- 展开态：时间 + 可直接输入打字的文本框 + 右侧麦克风 -->
               <div id="my-bubble-expanded" class="my-bubble-expanded" style="display:none;">
                 <span id="my-msg-time" class="my-time-label">11:23</span>
-                <span id="my-reply-preview-text" class="my-reply-preview-text"></span>
-                <button id="btn-mic-input" class="my-mic-btn" onclick="event.stopPropagation(); toggleVoiceReplyInput()" title="语音跟读/输入">
+                <input id="my-bubble-direct-input" class="my-bubble-direct-input" type="text" placeholder="点击此处输入回复..." onclick="event.stopPropagation()" oninput="syncUserReplyText(this.value)" />
+                <button id="btn-mic-input" class="my-mic-btn" onclick="event.stopPropagation(); toggleVoiceReplyInput()" title="语音跟读">
                   <img src="./assets/麦克风.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" alt="麦克风" />
                   <span style="display:none;">🎙️</span>
                 </button>
@@ -152,88 +142,94 @@
             </div>
           </div>
 
-          <!-- 右下角切换胶囊：白色框框.png + 选铅笔.png滑块 + 铅笔.png + enter.png -->
+          <!-- 右下角切换胶囊：白色框框 + 选铅笔滑块 + 铅笔 + enter（抽屉拉到最顶时自动淡出消失） -->
           <div id="tool-switcher-dock" class="tool-switcher-dock" style="display:none;" onclick="event.stopPropagation()">
             <img class="white-pill-frame" src="./assets/白色框框.png" onerror="this.style.display='none';" alt="" />
-            <!-- 滑动高亮底托 (选铅笔.png) -->
             <img id="tool-active-slider" class="tool-active-slider" src="./assets/选铅笔.png" onerror="this.style.display='none';" alt="" />
 
-            <button id="btn-tool-pencil" class="tool-icon-btn" onclick="openPencilDrawer()" title="查看提示与修改回复">
+            <button id="btn-tool-pencil" class="tool-icon-btn" onclick="openPencilDrawer()" title="参考与保存回复">
               <img src="./assets/铅笔.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" alt="铅笔" />
               <span style="display:none;">✏️</span>
             </button>
 
-            <button id="btn-tool-enter" class="tool-icon-btn" onclick="openEnterCompareDrawer()" title="核对回复并发送">
+            <button id="btn-tool-enter" class="tool-icon-btn" onclick="openEnterCompareDrawer()" title="对照核对回复">
               <img src="./assets/enter.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" alt="Enter" />
               <span style="display:none;">↵</span>
             </button>
           </div>
 
-          <!-- 底部手绘波浪边抽屉窗口（铅笔窗口.png：承载铅笔提示界面 & Enter对照界面） -->
+          <!-- 底部可自由上下拖动的抽屉（上拉到顶隐藏白色框框，下拉到底自动关闭返回） -->
           <div id="bottom-hand-drawer" class="bottom-hand-drawer" onclick="event.stopPropagation()">
-            <img class="drawer-paper-bg" src="./assets/铅笔窗口.png" onerror="this.style.display='none';" alt="" />
-            <div class="drawer-top-handle"></div>
+            <div id="drawer-drag-zone" class="drawer-drag-zone">
+              <div class="drawer-top-handle"></div>
+            </div>
 
-            <!-- 模式 A：铅笔界面（查看之前保存的回复 + 复制指令 + 修改/保存新回复） -->
+            <!-- 模式 A：铅笔界面（字号缩小，留白充裕，右下角返回与保存改为纯 Icon） -->
             <div id="drawer-view-pencil" class="drawer-inner-content" style="display:none;">
-              <div class="drawer-section-block">
-                <div class="drawer-label">我想看之前保存的回复</div>
-                <div class="drawer-action-row">
-                  <button class="drawer-white-pill-btn" onclick="showPreviousSavedReply()">回到上个</button>
-                  <div class="drawer-beige-box">
-                    <span id="pencil-saved-reply-text" class="beige-box-text">포장해서 갈게요, 감사합니다!</span>
-                    <button class="copy-icon-btn" onclick="copyTextToClipboard('pencil-saved-reply-text')" title="复制">📋</button>
+              <div class="drawer-scroll-body">
+                <div class="drawer-section-block">
+                  <div class="drawer-label">我想看之前保存的回复</div>
+                  <div class="drawer-action-row">
+                    <button class="drawer-white-pill-btn" onclick="showPreviousSavedReply()">回到上个</button>
+                    <div class="drawer-beige-box">
+                      <span id="pencil-saved-reply-text" class="beige-box-text">포장해서 갈게요, 감사합니다!</span>
+                      <button class="copy-icon-btn" onclick="copyTextToClipboard('pencil-saved-reply-text')" title="复制">📋</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="drawer-section-block">
+                  <div class="drawer-label">换个回复或保存新的回复</div>
+                  <div class="drawer-action-row">
+                    <button class="drawer-white-pill-btn" onclick="copyPromptCommand()">复制指令</button>
+                    <div class="drawer-beige-box">
+                      <input id="pencil-new-reply-input" class="beige-box-input" type="text" placeholder="输入新的常用回复句子..." oninput="syncUserReplyText(this.value)" />
+                      <button class="copy-icon-btn" onclick="copyTextToClipboard('pencil-new-reply-input', true)" title="复制">📋</button>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div class="drawer-section-block">
-                <div class="drawer-label">我好奇换个回复可以吗？ or 想要保存新的回复</div>
-                <div class="drawer-action-row">
-                  <button class="drawer-white-pill-btn" onclick="copyPromptCommand()">复制指令</button>
-                  <div class="drawer-beige-box">
-                    <input id="pencil-new-reply-input" class="beige-box-input" type="text" placeholder="在此输入你的回复句子..." oninput="syncUserReplyText(this.value)" />
-                    <button class="copy-icon-btn" onclick="copyTextToClipboard('pencil-new-reply-input', true)" title="复制">📋</button>
-                  </div>
-                </div>
-              </div>
-
+              <!-- 右下角纯 Icon 返回 & 保存 -->
               <div class="drawer-bottom-right-btns">
-                <button class="drawer-footer-btn" onclick="closeBottomDrawer()">返回</button>
-                <button class="drawer-footer-btn save" onclick="saveNewReplyFromPencil()">保存</button>
+                <button class="drawer-icon-circle-btn" onclick="closeBottomDrawer()" title="返回">↩</button>
+                <button class="drawer-icon-circle-btn save" onclick="saveNewReplyFromPencil()" title="保存">✓</button>
               </div>
             </div>
 
-            <!-- 模式 B：Enter 界面（对照之前和这次回复的文字，相同词/字底部 #D7E3C2、文字 #289658） -->
+            <!-- 模式 B：Enter 界面（相同词语/字底部 #D7E3C2、文字 #289658，右下角纯 Icon 返回与保存） -->
             <div id="drawer-view-enter" class="drawer-inner-content" style="display:none;">
-              <div class="drawer-section-block">
-                <div class="drawer-label">对照回复是否正确</div>
-                <div class="compare-card-group">
-                  <div class="compare-row">
-                    <span class="compare-tag">之前</span>
-                    <div id="compare-prev-highlighted" class="compare-white-pill"></div>
+              <div class="drawer-scroll-body">
+                <div class="drawer-section-block">
+                  <div class="drawer-label">对照回复是否正确</div>
+                  <div class="compare-card-group">
+                    <div class="compare-row">
+                      <span class="compare-tag">之前</span>
+                      <div id="compare-prev-highlighted" class="compare-white-pill"></div>
+                    </div>
+                    <div class="compare-row">
+                      <span class="compare-tag">这次</span>
+                      <div id="compare-curr-highlighted" class="compare-white-pill"></div>
+                    </div>
                   </div>
-                  <div class="compare-row">
-                    <span class="compare-tag">这次</span>
-                    <div id="compare-curr-highlighted" class="compare-white-pill"></div>
+                </div>
+
+                <div class="drawer-section-block">
+                  <div class="drawer-label">对方的反应是什么 OR 这样行不行</div>
+                  <div class="drawer-action-row">
+                    <button class="drawer-white-pill-btn" onclick="copyCheckCommand()">复制指令</button>
+                    <div class="drawer-beige-box">
+                      <span id="enter-feedback-hint" class="beige-box-text">已自动标出与原句一致的词块</span>
+                      <button class="copy-icon-btn" onclick="copyTextToClipboard('enter-feedback-hint')" title="复制">📋</button>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div class="drawer-section-block">
-                <div class="drawer-label">对方的反应是什么 OR 这样行不行</div>
-                <div class="drawer-action-row">
-                  <button class="drawer-white-pill-btn" onclick="copyCheckCommand()">复制指令</button>
-                  <div class="drawer-beige-box">
-                    <span id="enter-feedback-hint" class="beige-box-text">已自动标出与原句一致的词块</span>
-                    <button class="copy-icon-btn" onclick="copyTextToClipboard('enter-feedback-hint')" title="复制">📋</button>
-                  </div>
-                </div>
-              </div>
-
+              <!-- 右下角纯 Icon 返回 & 保存 -->
               <div class="drawer-bottom-right-btns">
-                <button class="drawer-footer-btn" onclick="closeBottomDrawer()">返回</button>
-                <button class="drawer-footer-btn save" onclick="confirmAndCompleteReview()">保存</button>
+                <button class="drawer-icon-circle-btn" onclick="closeBottomDrawer()" title="返回">↩</button>
+                <button class="drawer-icon-circle-btn save" onclick="confirmAndCompleteReview()" title="完成并保存">✓</button>
               </div>
             </div>
           </div>
@@ -243,7 +239,7 @@
     </div>
   </section>
 
-  <!-- ==================== 3. 首页 2：后台办公室（保留三联滑动与独立热区） ==================== -->
+  <!-- ==================== 3. 首页 2：后台办公室（保留原样） ==================== -->
   <section id="screen-back-office" class="screen landscape-stage">
     <div class="office-hud">
       <button class="office-glass-pill" onclick="SoundFX.bistroChairSlide(); goToScreen('screen-front-desk', 'anim-cafe-pan')">
