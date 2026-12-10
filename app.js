@@ -1,16 +1,21 @@
-const STORAGE_KEY = 'laundry_club_save_v9';
+const STORAGE_KEY = 'laundry_club_save_v10';
 
 function getTodayStr() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-// 寄邮件资产路径（与 assets/ 文件夹一致）
+function getCurrentClockStr() {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
+// 寄邮件资产路径（与 assets/ 文件夹完全一致）
 const STAMP_CATALOG = [
-  { id: 'mountain', name: '山峦邮票', short: '山', img: './assets/stamp01.png' },
+  { id: 'mountain', name: '山峦邮票', short: '山峦', img: './assets/stamp01.png' },
   { id: 'coffee', name: '咖啡邮票', short: '咖啡', img: './assets/stamp02.png' },
-  { id: 'flower', name: '小花邮票', short: '花', img: './assets/stamp03.png' },
-  { id: 'moon', name: '星月邮票', short: '月', img: './assets/stamp04.png' }
+  { id: 'flower', name: '小花邮票', short: '小花', img: './assets/stamp03.png' },
+  { id: 'moon', name: '星月邮票', short: '星月', img: './assets/stamp04.png' }
 ];
 
 const DISPENSE_AUTO_FRAMES = ['./assets/ticket_01.png', './assets/ticket_02.png', './assets/ticket_03.png', './assets/ticket_04.png'];
@@ -19,27 +24,51 @@ const SLIP_IN_FRAMES = ['./assets/bag_open.png', './assets/slip_in_01.png', './a
 const TAPE_FRAMES = ['./assets/tape01.png', './assets/tape02.png', './assets/tape03.png'];
 const TYPEWRITER_TEAR_FRAMES = ['./assets/type2.png', './assets/type3.png', './assets/type5.png', './assets/type6.png', './assets/typemachine.png', './assets/type.png'];
 
-// 默认示例词库（首次入职前提供示例，用户可在词库板随时自由增删改）
-const DEFAULT_USER_DECK = [
+// 科学间隔复习情景电话卡片（三位不同头像首字母与文案的客人）
+const PHONE_REVIEW_CARDS = [
   {
-    id: 'deck_1',
-    sentence: 'The fabric comes first, so take your time.',
-    context: '情景：处理娇贵面料时的叮嘱',
-    words: ['fabric (面料)', 'take your time (慢慢来)']
+    id: 'rev_annie',
+    avatarChar: 'A',
+    customerName: 'Annie',
+    customerLine: '안녕하세요! 이 코트 오늘 저녁까지 포장해 주실 수 있나요?',
+    savedReply: '포장해서 갈게요, 감사합니다!',
+    altReplies: [
+      '포장해서 갈게요, 감사합니다!',
+      '네, 저녁 7시까지 깔끔하게 포장해 둘게요.'
+    ],
+    awakenedCount: 0,
+    nextReviewAt: 0 // 0 表示尚未唤醒，最高优先级
   },
   {
-    id: 'deck_2',
-    sentence: '막상 시작하려고 하면 자꾸 미루게 되죠, 저도 그래요.',
-    context: '情景：聊起计划好的事总是拖延到最后',
-    words: ['미루다 (推迟)', '막상 (真到那时)']
+    id: 'rev_leo',
+    avatarChar: 'L',
+    customerName: 'Leo',
+    customerLine: '저기요, 커피 얼룩이 묻었는데 먼저 지울 수 있을까요?',
+    savedReply: '얼룩부터 먼저 처리해 드릴게요!',
+    altReplies: [
+      '얼룩부터 먼저 처리해 드릴게요!',
+      '걱정 마세요, 전용 세제로 먼저 빼 드릴게요.'
+    ],
+    awakenedCount: 0,
+    nextReviewAt: 0
   },
   {
-    id: 'deck_3',
-    sentence: '갑자기 소나기가 와서 놀랐겠어요, 그래도 다행이에요.',
-    context: '情景：雨天躲进店里时的寒暄接话',
-    words: ['소나기 (阵雨)', '다행이다 (幸好)']
+    id: 'rev_mina',
+    avatarChar: 'M',
+    customerName: 'Mina',
+    customerLine: '비가 갑자기 많이 와서 옷이 눅눅한데 뽀송하게 말려주세요.',
+    savedReply: '뽀송뽀송하게 건조해서 챙겨 드릴게요!',
+    altReplies: [
+      '뽀송뽀송하게 건조해서 챙겨 드릴게요!',
+      '네, 건조기로 따뜻하고 뽀송하게 말려 둘게요.'
+    ],
+    awakenedCount: 0,
+    nextReviewAt: 0
   }
 ];
+
+// 艾宾浩斯科学复习间隔（毫秒：1分钟 -> 10分钟 -> 1小时 -> 1天）
+const SPACED_INTERVALS_MS = [60 * 1000, 10 * 60 * 1000, 60 * 60 * 1000, 24 * 60 * 60 * 1000];
 
 const TYPING_CATEGORIES = [
   {
@@ -74,48 +103,32 @@ const TYPING_CATEGORIES = [
   }
 ];
 
-// 近景空间站位坐标（百分比）
-const ROOM_POSITIONS = {
-  basket: { left: 22, top: 72 },
-  counter: { left: 49, top: 64 },
-  washer0: { left: 32, top: 56 },
-  washer1: { left: 66, top: 56 }
-};
-
-const MAX_NIGHT_BASKETS = 3;
-
 const state = {
   hasOnboarded: false,
   habitAnchor: '',
-  targetLang: 'en',
+  targetLang: 'ko',
   coins: 0,
   checkInDates: [],
   customManifesto: "说错不扣真钱，开口就是赚到。\n这只是微习惯，你只要开始，就算成功。",
   silentMetrics: {
     typingCpmHistory: [],
+    chatReactionSecHistory: [],
     totalOrdersServed: 0
   },
-  // 自由词库 & 前后台共享的【捡到皱纸条】与【值班日记】
-  userDeck: DEFAULT_USER_DECK.map(d => ({ ...d })),
-  collectedScraps: [],
-  diaryEntries: [],
-  // 前台近景角色移动与双机自由洗状态
-  playerPos: { left: 49, top: 64 },
-  holdingState: 'none', // 'none' | 'dirty' | 'clean' | 'folded'
-  tableState: 'none',   // 'none' | 'dirty' | 'clean' | 'folded'
-  foldStep: 0,
-  hasBasketAtDoor: false,
-  spawnedBasketsTonight: 0,
-  completedBasketsTonight: 0,
-  activeScrapCard: null,
-  activeScrapOrigin: '',
-  washers: [
-    { status: 'idle', progress: 0, timer: null },
-    { status: 'idle', progress: 0, timer: null }
-  ],
-  // 后台与打字机状态
+  // 前台电话营业与科学复习状态
+  isBusinessOpen: false,
+  isCallRinging: false,
+  isCallConnected: false,
+  frontPageStaySec: 0,
+  nextCallDelaySec: 3, // 开启营业后首次来电短延迟，之后根据停留时间与复习间隔调度
+  reviewCards: PHONE_REVIEW_CARDS.map(c => ({ ...c })),
+  activeReviewCard: null,
+  savedReplyHistoryIdx: 0,
+  currentUserReplyDraft: '',
+  activeDrawerTool: 'none', // 'none' | 'pencil' | 'enter'
+  callOpenedAt: 0,
+  // 后台状态
   officeZone: 1,
-  typewriterMode: 'diary', // 'diary' | 'drill'
   typingCategoryIdx: 0,
   typingIdx: 0,
   typingStartedAt: 0,
@@ -139,9 +152,7 @@ function saveProgress() {
       checkInDates: state.checkInDates,
       customManifesto: state.customManifesto,
       silentMetrics: state.silentMetrics,
-      userDeck: state.userDeck,
-      collectedScraps: state.collectedScraps,
-      diaryEntries: state.diaryEntries
+      reviewCards: state.reviewCards
     }));
   } catch (e) {}
 }
@@ -153,26 +164,23 @@ function loadProgressAndBoot() {
       const saved = JSON.parse(raw);
       state.hasOnboarded = !!saved.hasOnboarded;
       state.habitAnchor = saved.habitAnchor || '';
-      state.targetLang = saved.targetLang || 'en';
+      state.targetLang = saved.targetLang || 'ko';
       state.coins = Number(saved.coins || 0);
       state.checkInDates = Array.isArray(saved.checkInDates) ? saved.checkInDates : [];
       if (saved.customManifesto) state.customManifesto = saved.customManifesto;
       if (saved.silentMetrics) state.silentMetrics = { ...state.silentMetrics, ...saved.silentMetrics };
-      if (Array.isArray(saved.userDeck)) state.userDeck = saved.userDeck;
-      if (Array.isArray(saved.collectedScraps)) state.collectedScraps = saved.collectedScraps;
-      if (Array.isArray(saved.diaryEntries)) state.diaryEntries = saved.diaryEntries;
+      if (Array.isArray(saved.reviewCards) && saved.reviewCards.length) state.reviewCards = saved.reviewCards;
     }
   } catch (e) {}
 
   updateCoinUI();
-  updateShiftProgressHUD();
+  updateDueReviewBadge();
   const manifestoInput = document.getElementById('custom-manifesto-input');
   if (manifestoInput) manifestoInput.value = state.customManifesto;
 
   if (state.hasOnboarded) {
     goToScreen('screen-front-desk', '');
     evaluateAndShowSilentGrowth();
-    setTimeout(scheduleNightBasketDrop, 700);
   } else {
     goToScreen('screen-lang-init', '');
   }
@@ -180,26 +188,29 @@ function loadProgressAndBoot() {
 
 function evaluateAndShowSilentGrowth() {
   const cpms = state.silentMetrics.typingCpmHistory;
-  if (cpms.length >= 4) {
+  const reacts = state.silentMetrics.chatReactionSecHistory;
+  let msg = '';
+  if (reacts.length >= 4) {
+    const diff = ((reacts[0] + reacts[1]) / 2) - ((reacts[reacts.length - 1] + reacts[reacts.length - 2]) / 2);
+    if (diff >= 0.8) msg = `对比前几天，你电话情景回复的反应快了 ${diff.toFixed(1)} 秒！`;
+  }
+  if (!msg && cpms.length >= 4) {
     const earlier = (cpms[0] + cpms[1]) / 2;
     const recent = (cpms[cpms.length - 1] + cpms[cpms.length - 2]) / 2;
     const pct = Math.round(((recent - earlier) / Math.max(1, earlier)) * 100);
-    if (pct >= 8) {
-      document.getElementById('growth-detail-text').textContent = `对比前几周，你在后台打字机的记录流畅度提升了 ${pct}%！`;
-      setTimeout(() => document.getElementById('growth-milestone-banner').classList.add('show'), 700);
-    }
+    if (pct >= 8) msg = `对比前几周，你在后台打字机的敲击流畅度提升了 ${pct}%！`;
+  }
+  if (msg) {
+    document.getElementById('growth-detail-text').textContent = msg;
+    setTimeout(() => document.getElementById('growth-milestone-banner').classList.add('show'), 700);
   }
 }
 
 function dismissGrowthBanner() { document.getElementById('growth-milestone-banner').classList.remove('show'); }
 
 function updateCoinUI() {
-  const dCoin = document.getElementById('desk-coin-count');
   const mCoin = document.getElementById('mail-coin-count');
-  if (dCoin) dCoin.textContent = state.coins;
   if (mCoin) mCoin.textContent = state.coins;
-  const scrapBadge = document.getElementById('office-scrap-badge');
-  if (scrapBadge) scrapBadge.textContent = state.collectedScraps.length;
 }
 
 function getStageDelta(startClientX, startClientY, curClientX, curClientY) {
@@ -252,581 +263,465 @@ function completeStaffOnboarding() {
   state.hasOnboarded = true;
   saveProgress();
   goToScreen('screen-front-desk', 'anim-cafe-pan');
-  setTimeout(scheduleNightBasketDrop, 600);
+  updateDueReviewBadge();
 }
 
-// ==================== 前台深夜营业厅（近景跟随镜头 + 双机自由洗 + 掉落皱纸） ====================
-function setFrontGuideText(txt) {
-  const el = document.getElementById('front-action-guide');
-  if (el) el.textContent = txt;
+// =========================================================
+// 前台 1~7 步：营业开关 + 科学复习来电调度 + 气泡/铅笔/Enter全动画
+// =========================================================
+
+// 筛选当前科学复习队列（未唤醒卡片优先，其次到期复习卡片）
+function getDueReviewCards() {
+  const now = Date.now();
+  const unawakened = state.reviewCards.filter(c => c.awakenedCount === 0);
+  const due = state.reviewCards.filter(c => c.awakenedCount > 0 && c.nextReviewAt <= now);
+  return [...unawakened, ...due];
 }
 
-function updateShiftProgressHUD() {
-  const times = ['01:30', '02:00', '02:30', '03:00'];
-  const pill = document.getElementById('shift-progress-pill');
-  if (pill) pill.textContent = `🌙 ${times[state.completedBasketsTonight]} · 今晚 ${state.completedBasketsTonight}/${MAX_NIGHT_BASKETS} 篮`;
+function updateDueReviewBadge() {
+  const dueList = getDueReviewCards();
+  const countEl = document.getElementById('due-review-count');
+  const bubbleNum = document.getElementById('phone-bubble-num');
+  if (countEl) countEl.textContent = dueList.length;
+  if (bubbleNum) bubbleNum.textContent = Math.max(1, dueList.length);
 }
 
-function updateCameraFollowStage(targetLeftPct, targetTopPct) {
-  const stage = document.getElementById('camera-follow-stage');
-  if (!stage) return;
-  const offsetX = (50 - targetLeftPct) * 0.16;
-  const offsetY = (64 - targetTopPct) * 0.12;
-  const zoom = targetTopPct < 60 ? 1.05 : 1.0;
-  stage.style.transform = `translate(${offsetX}%, ${offsetY}%) scale(${zoom})`;
+// 1｜右上角 开始营业 (开始按钮.png) / 暂停 (暂停按钮.png)
+function toggleBusinessState() {
+  SoundFX.softGearTick();
+  state.isBusinessOpen = !state.isBusinessOpen;
+
+  const img = document.getElementById('img-business-toggle');
+  const fallback = img ? img.nextElementSibling : null;
+
+  if (state.isBusinessOpen) {
+    if (img) img.src = './assets/暂停按钮.png';
+    if (fallback) fallback.textContent = '⏸';
+    state.frontPageStaySec = 0;
+    state.nextCallDelaySec = 2; // 刚点开始营业时 2 秒内迎来首通电话，之后拉长随机间隔
+    showToast('▶ 开始营业，留意柜台电话来电');
+  } else {
+    if (img) img.src = './assets/开始按钮.png';
+    if (fallback) fallback.textContent = '▶';
+    stopPhoneRinging();
+    showToast('⏸ 已暂停营业');
+  }
 }
 
-function renderFrontDeskVisuals(isWalking = false) {
-  // 1. 店员贴图状态与手持徽章
-  const sprite = document.getElementById('player-staff-sprite');
-  const badge = document.getElementById('player-holding-badge');
-  const thumb = document.getElementById('holding-cloth-thumb');
-  const holdTxt = document.getElementById('holding-cloth-text');
-  const dropBtn = document.getElementById('btn-put-down-cloth');
+// 前台停留时间监测器：仅在营业中、停留在前台页、且未在通话时累计，按科学间隔触发来电
+setInterval(() => {
+  const frontScreen = document.getElementById('screen-front-desk');
+  const isOnFront = frontScreen && frontScreen.classList.contains('active');
+  if (!state.isBusinessOpen || !isOnFront || state.isCallRinging || state.isCallConnected) return;
 
-  if (dropBtn) {
-    dropBtn.style.display = (state.holdingState !== 'none' && state.tableState === 'none') ? 'inline-flex' : 'none';
+  const dueList = getDueReviewCards();
+  if (dueList.length === 0) return; // 所有待复习卡片均已唤醒且未到下次遗忘临界点，安静不打扰
+
+  state.frontPageStaySec += 1;
+  if (state.frontPageStaySec >= state.nextCallDelaySec) {
+    triggerIncomingReviewCall(dueList);
+  }
+}, 1000);
+
+let ringSoundLoopTimer = null;
+
+// 2 & 3｜触发随机来客电话：优先抽取未唤醒卡片，展示数字泡泡，按“晃一下—停一下—晃一下”抖动
+function triggerIncomingReviewCall(dueList) {
+  if (state.isCallRinging || state.isCallConnected) return;
+
+  // 优先从最需要唤醒的卡片中抽取
+  const topCandidates = dueList.slice(0, Math.min(2, dueList.length));
+  const picked = topCandidates[Math.floor(Math.random() * topCandidates.length)];
+  state.activeReviewCard = picked;
+  state.isCallRinging = true;
+
+  const rig = document.getElementById('front-phone-rig');
+  const bubble = document.getElementById('phone-red-bubble');
+  const numSpan = document.getElementById('phone-bubble-num');
+
+  if (numSpan) numSpan.textContent = dueList.length;
+  if (bubble) {
+    bubble.classList.remove('pop-vanish');
+    bubble.style.display = 'flex';
+  }
+  if (rig) rig.classList.add('ringing');
+
+  // 配合抖动节奏播放提示铃声
+  SoundFX.pagerChirp();
+  clearInterval(ringSoundLoopTimer);
+  ringSoundLoopTimer = setInterval(() => {
+    if (state.isCallRinging) SoundFX.pagerChirp();
+  }, 2200);
+}
+
+function stopPhoneRinging() {
+  state.isCallRinging = false;
+  clearInterval(ringSoundLoopTimer);
+  const rig = document.getElementById('front-phone-rig');
+  if (rig) rig.classList.remove('ringing');
+}
+
+// 4｜点电话或点泡泡 → 泡泡先放大回弹再缩没；电话停止抖动铃声停；画面虚化 + 点点(screen)；客户气泡模糊弹出打字展开
+let customerTypeTimer = null;
+
+function answerIncomingCall() {
+  if (!state.isCallRinging || !state.activeReviewCard) {
+    if (!state.isBusinessOpen) showToast('先点击右上角「▶」开始营业');
+    else showToast('当前没有来电，稍等片刻或前往后台整理');
+    return;
   }
 
-  if (sprite) {
-    if (state.holdingState === 'dirty') {
-      sprite.src = './assets/staff_hold.png';
-    } else {
-      sprite.src = isWalking ? './assets/staff_run.png' : './assets/staff_idle.png';
-    }
+  SoundFX.porcelainClink();
+  stopPhoneRinging();
+  state.isCallConnected = true;
+  state.callOpenedAt = Date.now();
+  state.activeDrawerTool = 'none';
+  state.savedReplyHistoryIdx = 0;
+  state.currentUserReplyDraft = '';
+
+  // 1) 红色泡泡先放大回弹，再缩没
+  const bubble = document.getElementById('phone-red-bubble');
+  if (bubble) {
+    bubble.classList.add('pop-vanish');
+    setTimeout(() => { bubble.style.display = 'none'; }, 420);
   }
 
-  if (badge) {
-    if (state.holdingState === 'dirty') {
-      badge.style.display = 'flex';
-      if (thumb) thumb.src = './assets/cloth_dirty_01.png';
-      if (holdTxt) holdTxt.textContent = '脏卫衣';
-    } else if (state.holdingState === 'clean') {
-      badge.style.display = 'flex';
-      if (thumb) thumb.src = './assets/cloth_clean_01.png';
-      if (holdTxt) holdTxt.textContent = '净卫衣';
-    } else if (state.holdingState === 'folded') {
-      badge.style.display = 'flex';
-      if (thumb) thumb.src = './assets/cloth_folded_01.png';
-      if (holdTxt) holdTxt.textContent = '叠好卫衣';
-    } else {
-      badge.style.display = 'none';
-    }
-  }
+  // 2) 准备客户信息与气泡初始状态
+  const card = state.activeReviewCard;
+  document.getElementById('cust-avatar-circle').textContent = card.avatarChar;
+  document.getElementById('cust-avatar-name').textContent = card.customerName;
 
-  // 2. 整理台状态
-  const tableArt = document.getElementById('table-cloth-art');
-  const tableLabel = document.getElementById('counter-status-label');
-  if (tableArt && tableLabel) {
-    if (state.tableState === 'none') {
-      tableArt.style.display = 'none';
-      tableLabel.textContent = '整理台（空）';
-    } else {
-      tableArt.style.display = 'block';
-      if (state.tableState === 'dirty') {
-        tableArt.src = './assets/cloth_dirty_01.png';
-        tableLabel.textContent = '待洗暂存 · 点此抱起';
-      } else if (state.tableState === 'clean') {
-        tableArt.src = './assets/cloth_clean_01.png';
-        tableLabel.textContent = `点按叠衣 (${state.foldStep}/2)`;
-      } else {
-        tableArt.src = './assets/cloth_folded_01.png';
-        tableLabel.textContent = '已叠好 · 点此入架结单';
+  const custRow = document.getElementById('customer-bubble-row');
+  const custDots = document.getElementById('cust-typing-dots');
+  const custText = document.getElementById('cust-typed-text');
+  const custTime = document.getElementById('cust-msg-time');
+
+  custRow.classList.remove('emerged');
+  custDots.style.display = 'flex';
+  custText.style.display = 'none';
+  custText.textContent = '';
+  custTime.style.display = 'none';
+
+  // 重置我方气泡与底部工具栏
+  const myRow = document.getElementById('my-reply-bubble-row');
+  const myBubble = document.getElementById('my-reply-bubble');
+  myRow.style.display = 'none';
+  myRow.classList.remove('shifted-up');
+  myBubble.className = 'my-reply-bubble state-dots';
+  document.getElementById('img-my-bubble-bg').src = './assets/我的泡泡.png';
+  document.getElementById('my-bubble-dots').style.display = 'flex';
+  document.getElementById('my-bubble-expanded').style.display = 'none';
+  document.getElementById('my-reply-preview-text').textContent = '';
+
+  const dock = document.getElementById('tool-switcher-dock');
+  dock.style.display = 'none';
+  dock.classList.remove('dock-raised');
+  document.getElementById('tool-active-slider').className = 'tool-active-slider';
+  document.getElementById('bottom-hand-drawer').classList.remove('open');
+
+  // 3) 画面慢慢虚化，客户头像与气泡模糊虚化弹出往上变清晰
+  const overlay = document.getElementById('call-dialogue-overlay');
+  overlay.classList.add('open');
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      overlay.classList.add('visible');
+      custRow.classList.add('emerged');
+    });
+  });
+
+  // 4) 先跳动三个点 950ms，随后点消失、文字像打字一样逐字出现并展开泡泡，右下角显示时间
+  clearInterval(customerTypeTimer);
+  setTimeout(() => {
+    if (!state.isCallConnected) return;
+    custDots.style.display = 'none';
+    custText.style.display = 'block';
+
+    const fullLine = card.customerLine;
+    let charIdx = 0;
+    customerTypeTimer = setInterval(() => {
+      charIdx++;
+      custText.textContent = fullLine.slice(0, charIdx);
+      if (charIdx >= fullLine.length) {
+        clearInterval(customerTypeTimer);
+        custTime.textContent = getCurrentClockStr();
+        custTime.style.display = 'block';
+
+        // 5) 我方红色气泡 (我的泡泡.png) 带 “・・・” 弹入
+        setTimeout(() => {
+          if (!state.isCallConnected) return;
+          SoundFX.softGearTick();
+          myRow.style.display = 'block';
+        }, 320);
+      }
+    }, 45);
+  }, 950);
+}
+
+// 6｜点 ・・・ 代表回复：气泡轻压回弹 -> 三个点收起，变成麦克风+时间，气泡变宽(我的气泡.png) -> 右下角出现白色框框(铅笔+enter)
+function handleMyBubbleClick() {
+  const myBubble = document.getElementById('my-reply-bubble');
+  if (!myBubble.classList.contains('state-dots')) return;
+
+  SoundFX.softGearTick();
+  myBubble.classList.add('press-bounce');
+
+  setTimeout(() => {
+    myBubble.classList.remove('press-bounce', 'state-dots');
+    myBubble.classList.add('state-wide');
+    document.getElementById('img-my-bubble-bg').src = './assets/我的气泡.png';
+    document.getElementById('my-bubble-dots').style.display = 'none';
+    document.getElementById('my-msg-time').textContent = getCurrentClockStr();
+    document.getElementById('my-bubble-expanded').style.display = 'flex';
+
+    // 右下角出现白色框框 + 铅笔 + enter
+    const dock = document.getElementById('tool-switcher-dock');
+    dock.style.display = 'flex';
+  }, 240);
+}
+
+// 点击铅笔.png：白色框框上移 + 选铅笔.png从右往左滑入 + 铅笔窗口往上浮现内容
+function openPencilDrawer() {
+  if (!state.activeReviewCard) return;
+  SoundFX.parchmentRustle();
+
+  const drawer = document.getElementById('bottom-hand-drawer');
+  const dock = document.getElementById('tool-switcher-dock');
+  const slider = document.getElementById('tool-active-slider');
+  const myRow = document.getElementById('my-reply-bubble-row');
+  const pencilView = document.getElementById('drawer-view-pencil');
+  const enterView = document.getElementById('drawer-view-enter');
+
+  // 填充当前卡片保存的回复
+  const card = state.activeReviewCard;
+  document.getElementById('pencil-saved-reply-text').textContent = card.savedReply;
+  document.getElementById('pencil-new-reply-input').value = state.currentUserReplyDraft || '';
+
+  // 整体上移 + 滑块从右往左移动到铅笔位置
+  dock.classList.add('dock-raised');
+  myRow.classList.add('shifted-up');
+  slider.classList.remove('active-enter');
+  slider.classList.add('active-pencil');
+
+  enterView.style.display = 'none';
+  pencilView.style.display = 'flex';
+  drawer.classList.add('open');
+  state.activeDrawerTool = 'pencil';
+}
+
+// 点击 enter.png：若已打开铅笔窗口则窗口保持位置，仅滑块移到右侧且 Enter 内容逐渐弹出往上；自动高亮对照词/字 (#D7E3C2 底 + #289658 字)
+function openEnterCompareDrawer() {
+  if (!state.activeReviewCard) return;
+  SoundFX.mechKeySwitch(true);
+
+  const drawer = document.getElementById('bottom-hand-drawer');
+  const dock = document.getElementById('tool-switcher-dock');
+  const slider = document.getElementById('tool-active-slider');
+  const myRow = document.getElementById('my-reply-bubble-row');
+  const pencilView = document.getElementById('drawer-view-pencil');
+  const enterView = document.getElementById('drawer-view-enter');
+
+  const card = state.activeReviewCard;
+  const prevText = card.savedReply;
+  // 若用户未手动输入新文本，则以备用变体或当前草稿演示对照效果
+  const currText = state.currentUserReplyDraft.trim() || (card.altReplies && card.altReplies[1]) || prevText;
+  state.currentUserReplyDraft = currText;
+  document.getElementById('my-reply-preview-text').textContent = currText;
+
+  // 生成对照高亮 HTML（命中相同词语或连续字块：底部 #D7E3C2，文字 #289658）
+  const { prevHtml, currHtml, matchRatio } = buildWordMatchDiffHtml(prevText, currText);
+  document.getElementById('compare-prev-highlighted').innerHTML = prevHtml;
+  document.getElementById('compare-curr-highlighted').innerHTML = currHtml;
+  document.getElementById('enter-feedback-hint').textContent = matchRatio >= 0.4
+    ? '核心表达命中！语气自然可以直接回复'
+    : '已标出相同词块，可继续微调或直接保存';
+
+  dock.classList.add('dock-raised');
+  myRow.classList.add('shifted-up');
+  slider.classList.remove('active-pencil');
+  slider.classList.add('active-enter');
+
+  pencilView.style.display = 'none';
+  enterView.style.display = 'flex';
+  enterView.classList.remove('content-float-up');
+  void enterView.offsetWidth;
+  enterView.classList.add('content-float-up');
+
+  if (!drawer.classList.contains('open')) {
+    drawer.classList.add('open');
+  }
+  state.activeDrawerTool = 'enter';
+}
+
+// 词块与连续字符命中高亮算法（相同词语/字底部 #D7E3C2，文字 #289658）
+function buildWordMatchDiffHtml(prevStr, currStr) {
+  const cleanPrevWords = prevStr.split(/\s+/).filter(Boolean);
+  const cleanCurrWords = currStr.split(/\s+/).filter(Boolean);
+
+  // 提取公共词根/连续2字以上子串
+  const commonSubstrings = new Set();
+  for (let i = 0; i < prevStr.length; i++) {
+    for (let len = 2; len <= Math.min(8, prevStr.length - i); len++) {
+      const sub = prevStr.slice(i, i + len);
+      if (!/^[\s,.!?~]+$/.test(sub) && currStr.includes(sub)) {
+        commonSubstrings.add(sub);
       }
     }
   }
-}
 
-function movePlayerActorTo(leftPct, topPct, onArrived) {
-  const actor = document.getElementById('player-staff-actor');
-  const sprite = document.getElementById('player-staff-sprite');
-  if (!actor) return;
-
-  const dx = leftPct - state.playerPos.left;
-  if (sprite && Math.abs(dx) > 0.5) {
-    sprite.style.transform = dx > 0 ? 'scaleX(1)' : 'scaleX(-1)';
+  // 优先按最长公共片段包裹高亮标签
+  const sortedSubs = [...commonSubstrings].sort((a, b) => b.length - a.length);
+  function highlightByLongestSub(text) {
+    if (sortedSubs.length === 0) return text;
+    // 找到最长的公共核心词进行标记
+    const bestSub = sortedSubs[0].trim();
+    if (!bestSub) return text;
+    const escaped = bestSub.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return text.replace(new RegExp(escaped, 'g'), `<span class="word-match-highlight">${bestSub}</span>`);
   }
 
-  actor.classList.add('walking');
-  actor.style.left = `${leftPct}%`;
-  actor.style.top = `${topPct}%`;
-  state.playerPos = { left: leftPct, top: topPct };
-  renderFrontDeskVisuals(true);
-  updateCameraFollowStage(leftPct, topPct);
-
-  clearTimeout(actor._walkTimer);
-  actor._walkTimer = setTimeout(() => {
-    actor.classList.remove('walking');
-    renderFrontDeskVisuals(false);
-    if (onArrived) onArrived();
-  }, 540);
+  const prevHtml = highlightByLongestSub(prevStr);
+  const currHtml = highlightByLongestSub(currStr);
+  const ratio = sortedSubs.length > 0 ? Math.min(1, sortedSubs[0].length / Math.max(1, prevStr.length)) : 0;
+  return { prevHtml, currHtml, matchRatio: ratio };
 }
 
-function handleRoomFloorClick(e) {
-  const map = document.getElementById('laundry-room-map');
-  if (!map) return;
-  const r = map.getBoundingClientRect();
-  const isPortrait = window.innerHeight > window.innerWidth;
-  let relX, relY;
-  if (isPortrait) {
-    relX = ((e.clientY - r.top) / r.height) * 100;
-    relY = ((r.right - e.clientX) / r.width) * 100;
-  } else {
-    relX = ((e.clientX - r.left) / r.width) * 100;
-    relY = ((e.clientY - r.top) / r.height) * 100;
-  }
-  const clampedX = Math.max(15, Math.min(85, relX));
-  const clampedY = Math.max(54, Math.min(82, relY));
-  movePlayerActorTo(clampedX, clampedY);
+function closeBottomDrawer() {
+  SoundFX.softReturnWood();
+  document.getElementById('bottom-hand-drawer').classList.remove('open');
+  document.getElementById('tool-switcher-dock').classList.remove('dock-raised');
+  document.getElementById('my-reply-bubble-row').classList.remove('shifted-up');
+  document.getElementById('tool-active-slider').className = 'tool-active-slider';
+  state.activeDrawerTool = 'none';
 }
 
-function commandPlayerMoveTo(stationKey) {
-  const pos = ROOM_POSITIONS[stationKey];
-  if (!pos) return;
+function showPreviousSavedReply() {
+  if (!state.activeReviewCard) return;
   SoundFX.softGearTick();
-  movePlayerActorTo(pos.left, pos.top, () => {
-    if (stationKey === 'basket') handleArrivedAtBasket();
-    else if (stationKey === 'counter') handleArrivedAtCounter();
-    else if (stationKey === 'washer0') handleArrivedAtWasher(0);
-    else if (stationKey === 'washer1') handleArrivedAtWasher(1);
-  });
+  const list = state.activeReviewCard.altReplies || [state.activeReviewCard.savedReply];
+  state.savedReplyHistoryIdx = (state.savedReplyHistoryIdx + 1) % list.length;
+  document.getElementById('pencil-saved-reply-text').textContent = list[state.savedReplyHistoryIdx];
 }
 
-function scheduleNightBasketDrop() {
-  if (state.spawnedBasketsTonight >= MAX_NIGHT_BASKETS) return;
-  if (!state.hasBasketAtDoor) {
-    state.spawnedBasketsTonight++;
-    state.hasBasketAtDoor = true;
-    const basketEl = document.getElementById('door-basket-node');
-    const tagEl = document.getElementById('basket-num-tag');
-    if (tagEl) tagEl.textContent = `🧺 ${state.spawnedBasketsTonight}/${MAX_NIGHT_BASKETS}`;
-    if (basketEl) basketEl.style.display = 'flex';
-    SoundFX.pagerChirp();
-    setFrontGuideText(`门口送来了第 ${state.spawnedBasketsTonight} 篮待洗衣物`);
+function syncUserReplyText(val) {
+  state.currentUserReplyDraft = val;
+  document.getElementById('my-reply-preview-text').textContent = val;
+}
+
+function saveNewReplyFromPencil() {
+  if (!state.activeReviewCard) return;
+  const val = document.getElementById('pencil-new-reply-input').value.trim();
+  if (val) {
+    state.currentUserReplyDraft = val;
+    document.getElementById('my-reply-preview-text').textContent = val;
+    if (!state.activeReviewCard.altReplies.includes(val)) {
+      state.activeReviewCard.altReplies.unshift(val);
+    }
+    state.activeReviewCard.savedReply = val;
+    saveProgress();
+    showToast('✓ 新回复已保存');
   }
-  if (state.spawnedBasketsTonight < MAX_NIGHT_BASKETS) {
-    setTimeout(scheduleNightBasketDrop, 6500);
-  }
+  closeBottomDrawer();
 }
 
-function handleArrivedAtBasket() {
-  if (!state.hasBasketAtDoor) return;
-  if (state.holdingState !== 'none') {
-    showToast('手里正拿着衣物，先放入洗衣机或暂放整理台吧');
-    return;
-  }
-  SoundFX.parchmentRustle();
-  state.hasBasketAtDoor = false;
-  document.getElementById('door-basket-node').style.display = 'none';
-  state.holdingState = 'dirty';
-  renderFrontDeskVisuals(false);
-  setFrontGuideText('抱起脏卫衣了，放进任意一台空闲洗衣机吧');
+function copyTextToClipboard(elId, isInput = false) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const txt = isInput ? el.value : el.textContent;
+  if (navigator.clipboard && txt) navigator.clipboard.writeText(txt).catch(() => {});
+  showToast('📋 已复制文本');
 }
 
-function putHoldingClothOnTable() {
-  if (state.holdingState === 'none' || state.tableState !== 'none') return;
-  movePlayerActorTo(ROOM_POSITIONS.counter.left, ROOM_POSITIONS.counter.top, () => {
-    state.tableState = state.holdingState;
-    state.holdingState = 'none';
-    state.foldStep = 0;
-    renderFrontDeskVisuals(false);
-    setFrontGuideText('已暂放在整理台上');
-  });
+function copyPromptCommand() {
+  const cmd = `请帮我为这句话提供2个更地道的日常回复：${state.activeReviewCard ? state.activeReviewCard.customerLine : ''}`;
+  if (navigator.clipboard) navigator.clipboard.writeText(cmd).catch(() => {});
+  showToast('📋 已复制替换句式指令');
 }
 
-// 双洗衣机完全自由通用（无分类惩罚）
-function handleArrivedAtWasher(idx) {
-  const w = state.washers[idx];
+function copyCheckCommand() {
+  const cmd = `原句：${state.activeReviewCard?.savedReply || ''} / 我的回复：${state.currentUserReplyDraft || ''}，这样说自然吗？`;
+  if (navigator.clipboard) navigator.clipboard.writeText(cmd).catch(() => {});
+  showToast('📋 已复制核对指令');
+}
 
-  // 1. 抱脏衣投入空闲机器
-  if (state.holdingState === 'dirty') {
-    if (w.status !== 'idle') {
-      showToast('这台洗衣机正在运转，放进旁边空着的机器吧');
+// 语音输入与麦克风录音切换
+let voiceRecActive = false;
+let voiceRecorder = null;
+function toggleVoiceReplyInput() {
+  const btn = document.getElementById('btn-mic-input');
+  if (!voiceRecActive) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('当前环境不支持麦克风录音');
       return;
     }
-    SoundFX.thermalPrinterRoll();
-    state.holdingState = 'none';
-    w.status = 'running';
-    w.progress = 0;
-    renderFrontDeskVisuals(false);
-    renderWasherUI(idx);
-
-    // 塞进洗衣机时概率掉落皱纸团
-    tryDropCrumpledScrap('塞进洗衣机', idx === 0 ? 34 : 62, 62);
-    setFrontGuideText('洗衣机运转中，洗好后空手点机门取出');
-
-    w.timer = setInterval(() => {
-      w.progress += 25;
-      renderWasherUI(idx);
-      if (w.progress >= 100) {
-        clearInterval(w.timer);
-        w.status = 'ready';
-        renderWasherUI(idx);
-        SoundFX.porcelainClink();
-        setFrontGuideText('✨ 洗衣机洗好了！点机门取出衣物');
-      }
-    }, 650);
-    return;
-  }
-
-  // 2. 空手取出洗净衣物
-  if (state.holdingState === 'none' && w.status === 'ready') {
-    SoundFX.porcelainClink();
-    w.status = 'idle';
-    w.progress = 0;
-    state.holdingState = 'clean';
-    renderWasherUI(idx);
-    renderFrontDeskVisuals(false);
-    setFrontGuideText('取出洗净卫衣，拿到中央整理台抖开叠好');
-  }
-}
-
-function renderWasherUI(idx) {
-  const w = state.washers[idx];
-  const card = document.getElementById('washer-node-' + idx);
-  const img = document.getElementById('w-img-' + idx);
-  const prog = document.getElementById('w-prog-' + idx);
-  const txt = document.getElementById('w-txt-' + idx);
-  if (!card) return;
-
-  card.classList.remove('idle', 'running', 'ready-green');
-  if (w.status === 'idle') {
-    card.classList.add('idle');
-    if (img) img.src = './assets/washer_idle.jpg';
-    prog.style.width = '0%';
-    txt.textContent = '空闲';
-  } else if (w.status === 'running') {
-    card.classList.add('running');
-    if (img) img.src = './assets/washer_run.jpg';
-    prog.style.width = `${w.progress}%`;
-    txt.textContent = `清洗中 ${w.progress}%`;
-  } else if (w.status === 'ready') {
-    card.classList.add('ready-green');
-    if (img) img.src = './assets/washer_done.jpg';
-    prog.style.width = '100%';
-    txt.textContent = '✨ 洗好 · 点我取出';
-  }
-}
-
-function handleArrivedAtCounter() {
-  // 1. 手里有衣物且台面为空 -> 放下
-  if (state.holdingState !== 'none' && state.tableState === 'none') {
-    SoundFX.matDropThud();
-    state.tableState = state.holdingState;
-    state.holdingState = 'none';
-    state.foldStep = 0;
-    renderFrontDeskVisuals(false);
-    setFrontGuideText(state.tableState === 'clean' ? '轻点整理台两下，把卫衣抖开叠整齐' : '已暂放在整理台上');
-    return;
-  }
-
-  // 2. 空手拿回暂存脏衣
-  if (state.holdingState === 'none' && state.tableState === 'dirty') {
-    SoundFX.parchmentRustle();
-    state.holdingState = 'dirty';
-    state.tableState = 'none';
-    renderFrontDeskVisuals(false);
-    setFrontGuideText('重新抱起待洗卫衣');
-    return;
-  }
-
-  // 3. 净卫衣点击两下折叠（第 1 下概率掉出皱纸条）
-  if (state.tableState === 'clean') {
-    SoundFX.envelopeCrease();
-    state.foldStep++;
-    if (state.foldStep === 1) {
-      tryDropCrumpledScrap('抖开叠衣服', 58, 72);
-    }
-    if (state.foldStep >= 2) {
-      state.tableState = 'folded';
-      setFrontGuideText('卫衣叠整齐了！再点一下入架完成本篮');
-    }
-    renderFrontDeskVisuals(false);
-    return;
-  }
-
-  // 4. 叠好卫衣入架结单
-  if (state.tableState === 'folded') {
-    SoundFX.brassCoinChime();
-    state.tableState = 'none';
-    state.completedBasketsTonight++;
-    state.coins += 20;
-    state.silentMetrics.totalOrdersServed += 1;
-    updateCoinUI();
-    updateShiftProgressHUD();
-    renderFrontDeskVisuals(false);
-    saveProgress();
-
-    if (state.completedBasketsTonight >= MAX_NIGHT_BASKETS) {
-      openNightSettlementModal();
-    } else {
-      setFrontGuideText(`完成第 ${state.completedBasketsTonight} 篮，还剩 ${MAX_NIGHT_BASKETS - state.completedBasketsTonight} 篮打烊`);
-    }
-  }
-}
-
-function openNightSettlementModal() {
-  const wordsWrap = document.getElementById('settle-collected-words');
-  const recentScraps = state.collectedScraps.slice(0, 4);
-  document.getElementById('settle-activated-count').textContent = `${recentScraps.length} 张`;
-  if (wordsWrap) {
-    wordsWrap.innerHTML = recentScraps.length > 0
-      ? recentScraps.flatMap(s => s.words).map(w => `<span class="ink-word-chip">${w}</span>`).join('')
-      : `<span style="font-size:11.5px; color:#7D756A;">今晚安静地完成了三篮衣物护理</span>`;
-  }
-  document.getElementById('settle-boss-note').textContent = '“今晚捡到的纸条已经放去后台办公桌了，去打字机上记几笔所见所闻吧。”';
-
-  const modal = document.getElementById('shift-settlement-modal');
-  const card = document.getElementById('receipt-settlement-card');
-  card.classList.add('folded-paper-state');
-  modal.classList.add('open');
-  requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove('folded-paper-state')));
-}
-
-function closeSettlementAndGoTypewriter() {
-  const modal = document.getElementById('shift-settlement-modal');
-  const card = document.getElementById('receipt-settlement-card');
-  card.classList.add('folded-paper-state');
-  setTimeout(() => {
-    modal.classList.remove('open');
-    enterBackOffice(1);
-    openVerticalTypewriter();
-  }, 420);
-}
-
-function closeSettlementAndNextShift() {
-  const modal = document.getElementById('shift-settlement-modal');
-  const card = document.getElementById('receipt-settlement-card');
-  card.classList.add('folded-paper-state');
-  setTimeout(() => {
-    modal.classList.remove('open');
-    state.completedBasketsTonight = 0;
-    state.spawnedBasketsTonight = 0;
-    updateShiftProgressHUD();
-    setFrontGuideText('新的一晚值班开始，等待门铃响起...');
-    setTimeout(scheduleNightBasketDrop, 800);
-  }, 420);
-}
-
-// ==================== 掉落皱纸条 3D 慢慢展开 & 折回 + 修复 TTS 朗读与麦克风跟读录音 ====================
-let ttsResetTimeout = null;
-let shadowMediaRecorder = null;
-let shadowChunks = [];
-let shadowAudioUrl = null;
-let isShadowRecording = false;
-
-if ('speechSynthesis' in window) {
-  window.speechSynthesis.getVoices();
-  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-}
-
-function detectSentenceLang(text) {
-  if (/[\uac00-\ud7af]/.test(text)) return 'ko-KR';
-  if (/[\u3040-\u30ff]/.test(text)) return 'ja-JP';
-  if (/[\u4e00-\u9fa5]/.test(text)) return 'zh-CN';
-  return 'en-US';
-}
-
-function tryDropCrumpledScrap(originLabel, leftPct, topPct) {
-  if (state.activeScrapCard || state.userDeck.length === 0) return;
-  if (Math.random() > 0.78) return;
-
-  const picked = state.userDeck[Math.floor(Math.random() * state.userDeck.length)];
-  state.activeScrapCard = picked;
-  state.activeScrapOrigin = originLabel;
-
-  const scrapEl = document.getElementById('dropped-scrap-node');
-  if (scrapEl) {
-    scrapEl.style.left = `${leftPct}%`;
-    scrapEl.style.top = `${topPct}%`;
-    scrapEl.style.display = 'block';
-  }
-  SoundFX.parchmentRustle();
-  showToast(`📄 ${originLabel}时，衣兜里掉出了一团皱纸条！`);
-}
-
-function openCrumpledScrapModal() {
-  if (!state.activeScrapCard) return;
-  SoundFX.parchmentRustle();
-
-  document.getElementById('scrap-origin-label').textContent = `📄 ${state.activeScrapOrigin}掉出的皱纸条`;
-  document.getElementById('scrap-main-sentence').textContent = state.activeScrapCard.sentence;
-  document.getElementById('scrap-sub-context').textContent = state.activeScrapCard.context || '';
-  document.getElementById('scrap-words-row').innerHTML = (state.activeScrapCard.words || [])
-    .map(w => `<span class="ink-word-chip">${w}</span>`).join('');
-
-  shadowAudioUrl = null;
-  document.getElementById('btn-play-user-rec').style.display = 'none';
-  document.getElementById('btn-rec-shadow').textContent = '🎙️ 跟读录音';
-  resetScrapTtsButton();
-
-  const modal = document.getElementById('crumpled-paper-modal');
-  const sheet = document.getElementById('crumpled-sheet-card');
-  sheet.classList.add('folded-paper-state');
-  modal.classList.add('open');
-  requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.remove('folded-paper-state')));
-}
-
-function foldAndKeepScrapPaper() {
-  if (isShadowRecording && shadowMediaRecorder) {
-    shadowMediaRecorder.stop();
-    isShadowRecording = false;
-  }
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  resetScrapTtsButton();
-  SoundFX.envelopeCrease();
-
-  const modal = document.getElementById('crumpled-paper-modal');
-  const sheet = document.getElementById('crumpled-sheet-card');
-  sheet.classList.add('folded-paper-state');
-
-  setTimeout(() => {
-    modal.classList.remove('open');
-    if (state.activeScrapCard) {
-      state.collectedScraps.unshift({ ...state.activeScrapCard, collectedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
-      if (state.collectedScraps.length > 20) state.collectedScraps.pop();
-      updateCoinUI();
-      saveProgress();
-    }
-    state.activeScrapCard = null;
-    document.getElementById('dropped-scrap-node').style.display = 'none';
-    showToast('✓ 已折好收进口袋（可在后台打字机查看）');
-  }, 460);
-}
-
-function resetScrapTtsButton() {
-  clearTimeout(ttsResetTimeout);
-  const btn = document.getElementById('btn-play-tts');
-  if (btn) btn.textContent = '🔊 听句子发音';
-}
-
-function speakScrapSentence() {
-  if (!state.activeScrapCard) return;
-  const text = state.activeScrapCard.sentence;
-  const btn = document.getElementById('btn-play-tts');
-
-  if (!('speechSynthesis' in window)) {
-    showToast('当前浏览器不支持原生语音合成');
-    return;
-  }
-
-  window.speechSynthesis.cancel();
-  clearTimeout(ttsResetTimeout);
-
-  const utter = new SpeechSynthesisUtterance(text);
-  const lang = detectSentenceLang(text);
-  utter.lang = lang;
-  utter.rate = 0.92;
-
-  const voices = window.speechSynthesis.getVoices();
-  const matched = voices.find(v => v.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
-  if (matched) utter.voice = matched;
-
-  btn.textContent = '🔈 朗读中';
-  utter.onend = () => resetScrapTtsButton();
-  utter.onerror = () => resetScrapTtsButton();
-
-  // 强制超时复位保护，绝不再卡在 dot dot dot
-  const safeMs = Math.max(2200, text.length * 260 + 1500);
-  ttsResetTimeout = setTimeout(() => {
-    window.speechSynthesis.cancel();
-    resetScrapTtsButton();
-  }, safeMs);
-
-  window.speechSynthesis.speak(utter);
-}
-
-async function toggleScrapShadowRecord() {
-  const btnRec = document.getElementById('btn-rec-shadow');
-  const btnPlay = document.getElementById('btn-play-user-rec');
-
-  if (!isShadowRecording) {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      shadowChunks = [];
-      shadowMediaRecorder = new MediaRecorder(stream);
-      shadowMediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) shadowChunks.push(e.data); };
-      shadowMediaRecorder.onstop = () => {
-        const blob = new Blob(shadowChunks, { type: 'audio/webm' });
-        if (shadowAudioUrl) URL.revokeObjectURL(shadowAudioUrl);
-        shadowAudioUrl = URL.createObjectURL(blob);
-        btnPlay.style.display = 'inline-flex';
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+      voiceRecorder = new MediaRecorder(stream);
+      voiceRecorder.onstop = () => {
         stream.getTracks().forEach(t => t.stop());
+        showToast('🎙️ 语音跟读已录制');
       };
-      shadowMediaRecorder.start();
-      isShadowRecording = true;
-      btnRec.classList.add('recording-pulse');
-      btnRec.textContent = '⏹️ 停止录音';
-    } catch (err) {
-      showToast('无法访问麦克风，请允许浏览器录音权限');
-    }
+      voiceRecorder.start();
+      voiceRecActive = true;
+      btn.classList.add('recording');
+      showToast('🎙️ 正在聆听你的回复...');
+    }).catch(() => showToast('请允许浏览器访问麦克风'));
   } else {
-    shadowMediaRecorder.stop();
-    isShadowRecording = false;
-    btnRec.classList.remove('recording-pulse');
-    btnRec.textContent = '🎙️ 重新跟读';
+    if (voiceRecorder) voiceRecorder.stop();
+    voiceRecActive = false;
+    btn.classList.remove('recording');
   }
 }
 
-function playUserShadowRecording() {
-  if (!shadowAudioUrl) return;
-  const audio = new Audio(shadowAudioUrl);
-  const btnPlay = document.getElementById('btn-play-user-rec');
-  btnPlay.textContent = '🔊 播放跟读中';
-  audio.onended = () => { btnPlay.textContent = '▶️ 播放我的跟读录音'; };
-  audio.play();
+// 在 Enter 界面点「保存」：完成本条卡片唤醒，推进艾宾浩斯下次复习时间
+function confirmAndCompleteReview() {
+  if (state.activeReviewCard) {
+    const elapsedSec = Math.max(1, (Date.now() - state.callOpenedAt) / 1000);
+    state.silentMetrics.chatReactionSecHistory.push(Number(elapsedSec.toFixed(2)));
+
+    const targetCard = state.reviewCards.find(c => c.id === state.activeReviewCard.id);
+    if (targetCard) {
+      const stageIdx = Math.min(SPACED_INTERVALS_MS.length - 1, targetCard.awakenedCount);
+      targetCard.awakenedCount += 1;
+      targetCard.nextReviewAt = Date.now() + SPACED_INTERVALS_MS[stageIdx];
+    }
+    state.coins += 15;
+    updateCoinUI();
+    updateDueReviewBadge();
+    saveProgress();
+  }
+  SoundFX.brassCoinChime();
+  showToast('✨ 本条情景已唤醒！金币 +15');
+  hangUpAndReturnToScene();
 }
 
-// ==================== 自由词库写字板 CRUD ====================
-function openVocabBoardModal() {
-  SoundFX.folderTabSlide();
-  renderVocabBoardList();
-  document.getElementById('vocab-board-modal').classList.add('open');
+// 7｜点空白处挂断，画面拉回实景，回到第 2 步等待下一次科学间隔来电
+function handleCallOverlayBlankClick(e) {
+  if (e.target.id === 'call-dialogue-overlay' || e.target.id === 'call-chat-canvas') {
+    hangUpAndReturnToScene();
+  }
 }
-function closeVocabBoardModal() { document.getElementById('vocab-board-modal').classList.remove('open'); }
-function renderVocabBoardList() {
-  const list = document.getElementById('vocab-board-list');
-  if (!list) return;
-  list.innerHTML = state.userDeck.length === 0
-    ? '<div style="text-align:center;color:#7D756A;padding:16px;font-size:12px;">写字板为空，在下方添加你自己的句子与词汇</div>'
-    : state.userDeck.map((item, idx) => `
-      <div class="vocab-board-item">
-        <div>
-          <div style="font-weight:700;color:#2C241D;">${item.sentence}</div>
-          <div style="font-size:11px;color:#6B5C4C;">${item.context || ''}</div>
-          <div style="font-size:11px;color:#365C43;font-weight:700;">词汇：${(item.words || []).join(' / ')}</div>
-        </div>
-        <button class="vocab-del-btn" onclick="deleteCustomVocabItem(${idx})">删</button>
-      </div>
-    `).join('');
-}
-function addCustomVocabItem() {
-  const s = document.getElementById('vb-input-sentence').value.trim();
-  const c = document.getElementById('vb-input-context').value.trim();
-  const w = document.getElementById('vb-input-words').value.trim();
-  if (!s) return;
-  SoundFX.parchmentRustle();
-  state.userDeck.unshift({
-    id: 'deck_' + Date.now(),
-    sentence: s,
-    context: c,
-    words: w ? w.split(/[,，]/).map(x => x.trim()).filter(Boolean) : ['日常收藏']
-  });
-  saveProgress();
-  document.getElementById('vb-input-sentence').value = '';
-  document.getElementById('vb-input-context').value = '';
-  document.getElementById('vb-input-words').value = '';
-  renderVocabBoardList();
-  showToast('✓ 已添加至口袋词库');
-}
-function deleteCustomVocabItem(idx) {
+
+function hangUpAndReturnToScene() {
+  clearInterval(customerTypeTimer);
+  if (voiceRecActive && voiceRecorder) {
+    voiceRecorder.stop();
+    voiceRecActive = false;
+  }
   SoundFX.softReturnWood();
-  state.userDeck.splice(idx, 1);
-  saveProgress();
-  renderVocabBoardList();
+
+  const overlay = document.getElementById('call-dialogue-overlay');
+  overlay.classList.remove('visible');
+  setTimeout(() => {
+    overlay.classList.remove('open');
+    state.isCallConnected = false;
+    state.activeReviewCard = null;
+    state.frontPageStaySec = 0;
+    // 设置下一次随机间隔（8~16秒），避免连续轰炸来电
+    state.nextCallDelaySec = 8 + Math.floor(Math.random() * 9);
+    updateDueReviewBadge();
+  }, 380);
 }
 
-// ==================== 后台办公室（左右漫游 + 独立热区） ====================
+// ==================== 后台办公室（保留原样） ====================
 function returnToBackOfficeFromFront() {
   enterBackOffice(1);
   const ringBubble = document.getElementById('boss-phone-ring-bubble');
@@ -836,7 +731,6 @@ function returnToBackOfficeFromFront() {
 function enterBackOffice(zoneIdx = 1) {
   goToScreen('screen-back-office', 'anim-paper-unfold');
   switchOfficeZone(zoneIdx);
-  updateCoinUI();
 }
 
 function switchOfficeZone(zoneIdx) {
@@ -874,9 +768,12 @@ function switchOfficeZone(zoneIdx) {
 
 function buildBossHotlineMessage() {
   const streak = state.checkInDates.length;
+  const dueCount = getDueReviewCards().length;
   return {
-    tag: streak === 0 ? 'BOSS HOTLINE · 店主留言' : `BOSS HOTLINE · 累计营业 ${streak} 天`,
-    quote: '“不用赶时间，捡到的纸条顺手记在打字机上，写完封袋寄出就好。”',
+    tag: streak === 0 ? 'BOSS HOTLINE · 新人欢迎留言' : `BOSS HOTLINE · 累计营业 ${streak} 天`,
+    quote: dueCount > 0
+      ? `“前台还有 ${dueCount} 通客人来电卡片没唤醒，有空按右上角开始营业接个电话吧。”`
+      : '“今天前台的来电卡片都复习得差不多了，去打字机上记几笔随想吧。”',
     sub: `本店宣言：${state.customManifesto.replace(/\n/g, ' ')}`
   };
 }
@@ -899,7 +796,7 @@ function saveCustomManifesto() {
   if (val) state.customManifesto = val;
   saveProgress();
   closeManifestoBoard();
-  showToast('📜 本店宣言已更新');
+  showToast('📜 本店宣言已更新并挂上墙面');
 }
 
 // ==================== 左区磁扣日历 ====================
@@ -1001,101 +898,16 @@ function bindRemoveMagnetGesture() {
   });
 }
 
-// ==================== 竖屏打字机（延续前台捡回的废纸 + 写值班所见日记） ====================
+// ==================== 竖屏打字机 ====================
 function openVerticalTypewriter() {
   goToScreen('screen-typing', 'anim-paper-unfold');
-  renderCollectedScrapsInOffice();
-  switchTypewriterMode('diary');
+  renderTypingCategoryWheel();
+  const input = document.getElementById('hidden-typing-input');
+  input.value = '';
+  state.typingStartedAt = 0;
+  renderTypewriterPaperText('');
+  setTimeout(() => input.focus(), 200);
 }
-
-function renderCollectedScrapsInOffice() {
-  const listEl = document.getElementById('office-scraps-list');
-  if (!listEl) return;
-  if (state.collectedScraps.length === 0) {
-    listEl.innerHTML = `<div style="font-size:11px; color:#8A8175; padding:4px;">暂未从前台衣服里捡到纸条，也可直接写下今日店里见闻</div>`;
-    return;
-  }
-  listEl.innerHTML = state.collectedScraps.map((s, idx) => `
-    <div class="scrap-ref-pill" onclick="insertScrapIntoDiary(${idx})" title="${s.sentence}">
-      📄 ${s.sentence}
-    </div>
-  `).join('');
-}
-
-function insertScrapIntoDiary(idx) {
-  const s = state.collectedScraps[idx];
-  if (!s) return;
-  SoundFX.parchmentRustle();
-  switchTypewriterMode('diary');
-  const ta = document.getElementById('work-diary-textarea');
-  ta.value += (ta.value ? '\n' : '') + `[纸条] ${s.sentence}\n`;
-  ta.focus();
-}
-
-function switchTypewriterMode(mode) {
-  state.typewriterMode = mode;
-  document.getElementById('tab-mode-diary').classList.toggle('active', mode === 'diary');
-  document.getElementById('tab-mode-drill').classList.toggle('active', mode === 'drill');
-
-  const diaryOverlay = document.getElementById('typewriter-diary-overlay');
-  const drillOverlay = document.getElementById('typewriter-paper-overlay');
-  const scrapsStrip = document.getElementById('office-scraps-strip');
-  const drillCat = document.getElementById('drill-cat-section');
-  const saveBtn = document.getElementById('btn-save-diary');
-  const progNum = document.getElementById('typing-progress-num');
-
-  if (mode === 'diary') {
-    diaryOverlay.style.display = 'flex';
-    drillOverlay.style.display = 'none';
-    scrapsStrip.style.display = 'block';
-    drillCat.style.display = 'none';
-    saveBtn.style.display = 'inline-flex';
-    progNum.textContent = `已存 ${state.diaryEntries.length} 篇`;
-    setTimeout(() => document.getElementById('work-diary-textarea').focus(), 150);
-  } else {
-    diaryOverlay.style.display = 'none';
-    drillOverlay.style.display = 'flex';
-    scrapsStrip.style.display = 'none';
-    drillCat.style.display = 'block';
-    saveBtn.style.display = 'none';
-    renderTypingCategoryWheel();
-    const input = document.getElementById('hidden-typing-input');
-    input.value = '';
-    state.typingStartedAt = 0;
-    renderTypewriterPaperText('');
-    setTimeout(() => input.focus(), 150);
-  }
-}
-
-function focusCurrentTypeInput() {
-  if (state.typewriterMode === 'diary') {
-    document.getElementById('work-diary-textarea').focus();
-  } else {
-    document.getElementById('hidden-typing-input').focus();
-  }
-}
-
-function saveWorkDiaryEntry() {
-  const ta = document.getElementById('work-diary-textarea');
-  const content = ta.value.trim();
-  if (!content) {
-    showToast('先写下几句今天在店里看到的事或造个句子吧');
-    return;
-  }
-  SoundFX.thermalPrinterRoll();
-  state.diaryEntries.unshift({
-    date: getTodayStr(),
-    text: content
-  });
-  state.coins += 10;
-  updateCoinUI();
-  saveProgress();
-  ta.value = '';
-  document.getElementById('typing-progress-num').textContent = `已存 ${state.diaryEntries.length} 篇`;
-  showToast('🖨️ 值班日记已保存并生成包裹单！金币 +10');
-  triggerTearPaperAnimation();
-}
-
 function renderTypingCategoryWheel() {
   const wheel = document.getElementById('vocab-category-wheel');
   if (!wheel) return;
@@ -1118,10 +930,8 @@ function triggerTearPaperAnimation() {
   state.isTypewriterAnimating = true;
   SoundFX.crispPaperTear(1);
   const img = document.getElementById('typewriter-visual-img');
-  const activeOverlay = state.typewriterMode === 'diary'
-    ? document.getElementById('typewriter-diary-overlay')
-    : document.getElementById('typewriter-paper-overlay');
-  activeOverlay.style.opacity = '0';
+  const overlay = document.getElementById('typewriter-paper-overlay');
+  overlay.style.opacity = '0';
   let step = 0;
   img.src = TYPEWRITER_TEAR_FRAMES[0];
   const timer = setInterval(() => {
@@ -1130,23 +940,18 @@ function triggerTearPaperAnimation() {
     else {
       clearInterval(timer);
       state.isTypewriterAnimating = false;
-      if (state.typewriterMode === 'drill') {
-        state.typingIdx++;
-        state.typingStartedAt = 0;
-        const input = document.getElementById('hidden-typing-input');
-        input.value = '';
-        renderTypewriterPaperText('');
-      }
-      activeOverlay.style.opacity = '1';
-      focusCurrentTypeInput();
+      state.typingIdx++;
+      state.typingStartedAt = 0;
+      const input = document.getElementById('hidden-typing-input');
+      input.value = '';
+      renderTypewriterPaperText('');
+      overlay.style.opacity = '1';
+      input.focus();
     }
   }, 110);
 }
-function focusTypingInput() { focusCurrentTypeInput(); }
-function blurTypingInput() {
-  document.getElementById('hidden-typing-input').blur();
-  document.getElementById('work-diary-textarea').blur();
-}
+function focusTypingInput() { document.getElementById('hidden-typing-input').focus(); }
+function blurTypingInput() { document.getElementById('hidden-typing-input').blur(); }
 function renderTypewriterPaperText(typed) {
   const cat = TYPING_CATEGORIES[state.typingCategoryIdx] || TYPING_CATEGORIES[0];
   const item = getCurrentTypingItem();
@@ -1183,12 +988,12 @@ document.getElementById('hidden-typing-input').addEventListener('input', (e) => 
     state.coins += 5;
     updateCoinUI();
     saveProgress();
-    showToast('⌨️ 完成！自动换纸');
+    showToast('⌨️ 打字热身完成！自动换纸');
     setTimeout(() => triggerTearPaperAnimation(), 240);
   }
 });
 
-// ==================== 寄邮件工作台（优先出票用户刚写的值班日记或收藏词句） ====================
+// ==================== 寄邮件工作台 ====================
 function toggleMailHelpGuide() { SoundFX.softGearTick(); showToast('① 点出票机 → ② 下拉撕票 → ③ 看票 → ④ 开袋拖入 → ⑤ 贴邮票抹胶带'); }
 function startMailGame() { goToScreen('screen-unbox', 'anim-mat-open'); updateCoinUI(); resetMailWorkbench(); }
 function resetMailWorkbench() {
@@ -1196,21 +1001,10 @@ function resetMailWorkbench() {
   state.lastTearFrame = -1;
   state.lastSlipFrame = -1;
   state.lastTapeFrame = -1;
-
-  // 若后台打字机刚存了值班日记，优先作为小票内容封袋寄出
-  if (state.diaryEntries.length > 0 && state.mailIdx % 2 === 0) {
-    const latestDiary = state.diaryEntries[0];
-    state.currentMailItem = {
-      en: latestDiary.text.slice(0, 48),
-      zh: `值班观察日记 · ${latestDiary.date}`
-    };
-  } else {
-    const pool = TYPING_CATEGORIES[0].items;
-    state.currentMailItem = pool[state.mailIdx % pool.length];
-  }
-
+  const pool = TYPING_CATEGORIES[0].items;
+  state.currentMailItem = pool[state.mailIdx % pool.length];
   state.requiredStamp = STAMP_CATALOG[Math.floor(Math.random() * STAMP_CATALOG.length)];
-  document.getElementById('mail-step-banner').textContent = '轻触出票机打印包裹单';
+  document.getElementById('mail-step-banner').textContent = '轻触出票机打印词句包裹单';
   document.getElementById('dispenser-anim-img').src = DISPENSE_AUTO_FRAMES[0];
   document.getElementById('tear-gesture-bar').style.display = 'none';
   document.getElementById('desk-folded-ticket').style.display = 'none';
@@ -1263,7 +1057,7 @@ function handleDispenseTicket() {
       document.getElementById('tear-gesture-bar').style.display = 'none';
       document.getElementById('dispenser-anim-img').src = DISPENSE_AUTO_FRAMES[0];
       document.getElementById('desk-folded-ticket').style.display = 'flex';
-      document.getElementById('mail-step-banner').textContent = '点开小票查看包裹单与邮票';
+      document.getElementById('mail-step-banner').textContent = '点开小票查看打包词句与邮票';
     }
   }, { passive: true });
   window.addEventListener('touchend', () => { active = false; });
@@ -1297,7 +1091,7 @@ function handleCenterBagClick() {
     state.mailStep = 'ready_drag_to_bag';
     bagImg.src = SLIP_IN_FRAMES[0];
     document.getElementById('drag-to-bag-cue').style.display = 'flex';
-    document.getElementById('mail-step-banner').textContent = '按住左下小票拖进中间纸袋';
+    document.getElementById('mail-step-banner').textContent = '按住左下词句小票拖进中间纸袋';
   } else if (state.mailStep === 'ticket_slipped_in') {
     SoundFX.envelopeCrease();
     state.mailStep = 'bag_closed_ready_stamp';
@@ -1370,7 +1164,7 @@ function handleCenterBagClick() {
         state.mailIdx++;
         updateCoinUI();
         saveProgress();
-        setTimeout(() => { resetMailWorkbench(); triggerGrandCelebration('包裹封口寄出！金币 +10 🎉'); }, 550);
+        setTimeout(() => { resetMailWorkbench(); triggerGrandCelebration('词句包裹封口寄出！金币 +10 🎉'); }, 550);
       }
     }
   }, { passive: true });
